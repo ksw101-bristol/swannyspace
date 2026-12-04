@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 92 Club · Prediction Bubbles</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16211c;--soft:#5b675f;--bg:#fff;--panel:#f5f7f5;--line:#e2e6e2;--grid:#e9edea;--green:#1f7a4d;--bubble:#2f8f5f;--amber:#d98c1f;--home:#e8f3ec;--away:#eef2f8;--draw:#f6f1e4}
+@media(prefers-color-scheme:dark){:root{--ink:#e8eee9;--soft:#9aa89f;--bg:#111815;--panel:#1a231f;--line:#2b3731;--grid:#25302b;--green:#4cc28a;--bubble:#4cc28a;--amber:#f0a840;--home:#16261e;--away:#161e29;--draw:#262215}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Work Sans',sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
+h1{font-family:'Sora',sans-serif;font-weight:800;font-size:clamp(24px,6vw,34px);margin:4px 0 4px}h1 span{color:var(--green)}
+.sub{color:var(--soft);font-size:14px;margin:0 0 16px}
+.controls{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+select{flex:1;min-width:0;font:600 14px 'Work Sans';padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+button.nav{width:42px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
+button.nav:disabled{opacity:.35;cursor:default}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--soft);margin-bottom:6px}
+.match{font-family:'Sora',sans-serif;font-weight:700;font-size:18px;margin:0 0 4px}
+.headline{font-size:14px;color:var(--soft);margin:0 0 8px}.headline b{color:var(--ink)}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.ax{font:500 15px 'IBM Plex Mono',monospace;fill:var(--soft)}.axt{font:600 15px 'Work Sans';fill:var(--soft)}
+.zone{font:600 14px 'Work Sans';fill:var(--soft);opacity:.8}
+.b{cursor:pointer}.b circle{fill:var(--bubble);fill-opacity:.82;stroke:var(--panel);stroke-width:2;transition:fill-opacity .15s}
+.b:hover circle,.b:focus circle,.b.on circle{fill-opacity:1;stroke:var(--ink);stroke-width:2}.b:focus{outline:none}
+.bl{font:700 16px 'IBM Plex Mono',monospace;fill:#fff;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.act circle{fill:none;stroke:var(--amber);stroke-width:3;stroke-dasharray:4 3}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;max-width:230px;opacity:0;transition:opacity .1s;z-index:9}
+#tip b{font-family:'IBM Plex Mono',monospace}
+.readout{margin-top:10px;font-size:13px;color:var(--soft);min-height:20px}.readout b{color:var(--ink)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--soft);font-weight:600}
+.legend{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--soft);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;border-radius:50%;background:var(--bubble);vertical-align:middle;margin-right:4px}
+.note{font-size:12px;color:var(--soft);margin-top:18px;text-align:center}
+</style></head><body><div class="wrap">
+<div class="eyebrow">The 92 Club · December</div>
+<h1>Prediction <span>Bubbles</span></h1>
+<p class="sub">Where the league thinks each game will land. Bigger bubble = more players picked that scoreline.</p>
+<div class="controls"><button class="nav" id="prev" aria-label="Previous game">‹</button><select id="sel" aria-label="Choose game"></select><button class="nav" id="next" aria-label="Next game">›</button></div>
+<div class="card">
+<div class="meta"><span id="lg"></span><span id="ko"></span></div>
+<h2 class="match" id="match"></h2>
+<p class="headline" id="head"></p>
+<svg id="chart" viewBox="0 0 640 560" role="img" aria-label="Bubble chart of score predictions"></svg>
+<div class="legend"><span><i style="width:8px;height:8px"></i>1 player</span><span><i style="width:14px;height:14px"></i>3 players</span><span><i style="width:22px;height:22px"></i>6 players</span><span id="actKey" hidden>◌ Actual result</span></div>
+<div class="readout" id="read">Tap or hover a bubble to see who picked it.</div>
+<details><summary>Table view</summary><table id="tbl"></table></details>
+</div>
+<p class="note">Mock-up · built from the December entries</p>
+</div><div id="tip"></div>
+<script>
+const PREDICTIONS = {
+  1: { "Kirk Walsh": "1-2", "Lee May": "1-2", "Mike Budd": "1-3", "Richard Boyce": "2-2", "Jordy Chalmers": "1-2", "Steve Kenna": "1-3", "Cameron Walsh": "1-2", "James Boyce": "1-2", "Cathy & Oliver": "1-2", "Lee Grainger": "1-2", "Jason Parsons": "1-2", "Dave Budd": "2-2", "Elliot Walsh": "2-1" },
+  2: { "Kirk Walsh": "1-2", "Lee May": "0-1", "Mike Budd": "1-2", "Richard Boyce": "0-0", "Jordy Chalmers": "2-1", "Steve Kenna": "0-2", "Cameron Walsh": "0-2", "James Boyce": "1-2", "Cathy & Oliver": "1-0", "Lee Grainger": "0-2", "Jason Parsons": "1-2", "Dave Budd": "1-2", "Elliot Walsh": "2-1" },
+  3: { "Kirk Walsh": "2-0", "Lee May": "1-1", "Mike Budd": "1-1", "Richard Boyce": "2-1", "Jordy Chalmers": "1-2", "Steve Kenna": "2-1", "Cameron Walsh": "0-1", "James Boyce": "2-1", "Cathy & Oliver": "0-1", "Lee Grainger": "2-1", "Jason Parsons": "2-1", "Dave Budd": "2-0", "Elliot Walsh": "0-2" },
+  4: { "Kirk Walsh": "0-2", "Lee May": "1-1", "Mike Budd": "2-2", "Richard Boyce": "2-0", "Jordy Chalmers": "1-1", "Steve Kenna": "1-1", "Cameron Walsh": "1-1", "James Boyce": "1-2", "Cathy & Oliver": "0-2", "Lee Grainger": "1-1", "Jason Parsons": "1-2", "Dave Budd": "1-2", "Elliot Walsh": "1-4" },
+  5: { "Kirk Walsh": "1-1", "Lee May": "0-2", "Mike Budd": "0-2", "Richard Boyce": "3-1", "Jordy Chalmers": "1-2", "Steve Kenna": "0-1", "Cameron Walsh": "2-2", "James Boyce": "0-2", "Cathy & Oliver": "0-2", "Lee Grainger": "2-1", "Jason Parsons": "2-1", "Dave Budd": "0-1", "Elliot Walsh": "2-0" },
+  6: { "Kirk Walsh": "2-1", "Lee May": "0-1", "Mike Budd": "1-2", "Richard Boyce": "1-0", "Jordy Chalmers": "2-1", "Steve Kenna": "1-2", "Cameron Walsh": "2-1", "James Boyce": "1-1", "Cathy & Oliver": "0-2", "Lee Grainger": "1-1", "Jason Parsons": "2-1", "Dave Budd": "1-1", "Elliot Walsh": "1-2" },
+  7: { "Kirk Walsh": "2-1", "Lee May": "1-1", "Mike Budd": "1-1", "Richard Boyce": "2-0", "Jordy Chalmers": "1-0", "Steve Kenna": "0-2", "Cameron Walsh": "2-1", "James Boyce": "1-0", "Cathy & Oliver": "1-2", "Lee Grainger": "1-2", "Jason Parsons": "2-1", "Dave Budd": "2-0", "Elliot Walsh": "1-1" },
+  8: { "Kirk Walsh": "2-1", "Lee May": "2-0", "Mike Budd": "2-0", "Richard Boyce": "3-0", "Jordy Chalmers": "2-1", "Steve Kenna": "3-1", "Cameron Walsh": "3-0", "James Boyce": "2-0", "Cathy & Oliver": "2-1", "Lee Grainger": "2-0", "Jason Parsons": "2-1", "Dave Budd": "3-1", "Elliot Walsh": "2-2" },
+  9: { "Kirk Walsh": "1-0", "Lee May": "2-0", "Mike Budd": "2-1", "Richard Boyce": "1-2", "Jordy Chalmers": "2-0", "Steve Kenna": "1-1", "Cameron Walsh": "2-0", "James Boyce": "2-0", "Cathy & Oliver": "1-1", "Lee Grainger": "2-1", "Jason Parsons": "2-1", "Dave Budd": "0-1", "Elliot Walsh": "1-2" },
+  10: { "Kirk Walsh": "1-3", "Lee May": "1-0", "Mike Budd": "1-4", "Richard Boyce": "2-3", "Jordy Chalmers": "0-2", "Steve Kenna": "2-1", "Cameron Walsh": "1-2", "James Boyce": "1-2", "Cathy & Oliver": "1-2", "Lee Grainger": "1-2", "Jason Parsons": "1-2", "Dave Budd": "1-2", "Elliot Walsh": "1-3" },
+  11: { "Kirk Walsh": "2-0", "Lee May": "2-1", "Mike Budd": "2-2", "Richard Boyce": "2-1", "Jordy Chalmers": "2-1", "Steve Kenna": "2-1", "Cameron Walsh": "4-1", "James Boyce": "3-1", "Cathy & Oliver": "3-1", "Lee Grainger": "1-1", "Jason Parsons": "2-1", "Dave Budd": "1-1", "Elliot Walsh": "4-0" },
+  12: { "Kirk Walsh": "2-0", "Lee May": "3-0", "Mike Budd": "3-1", "Richard Boyce": "4-1", "Jordy Chalmers": "3-0", "Steve Kenna": "3-0", "Cameron Walsh": "3-0", "James Boyce": "2-0", "Cathy & Oliver": "3-1", "Lee Grainger": "3-1", "Jason Parsons": "2-1", "Dave Budd": "3-1", "Elliot Walsh": "3-1" },
+  13: { "Kirk Walsh": "2-1", "Lee May": "1-1", "Mike Budd": "1-2", "Richard Boyce": "1-1", "Jordy Chalmers": "1-1", "Steve Kenna": "2-0", "Cameron Walsh": "2-1", "James Boyce": "2-1", "Cathy & Oliver": "2-2", "Lee Grainger": "2-2", "Jason Parsons": "2-1", "Dave Budd": "2-1", "Elliot Walsh": "3-0" },
+  14: { "Kirk Walsh": "2-1", "Lee May": "1-0", "Mike Budd": "2-0", "Richard Boyce": "0-1", "Jordy Chalmers": "3-2", "Steve Kenna": "2-1", "Cameron Walsh": "3-1", "James Boyce": "1-2", "Cathy & Oliver": "2-1", "Lee Grainger": "2-1", "Jason Parsons": "2-1", "Dave Budd": "2-0", "Elliot Walsh": "2-2" },
+  15: { "Kirk Walsh": "2-1", "Lee May": "0-1", "Mike Budd": "1-3", "Richard Boyce": "1-3", "Jordy Chalmers": "1-2", "Steve Kenna": "0-1", "Cameron Walsh": "2-0", "James Boyce": "1-3", "Cathy & Oliver": "1-2", "Lee Grainger": "0-1", "Jason Parsons": "2-1", "Dave Budd": "0-2", "Elliot Walsh": "0-1" },
+  16: { "Kirk Walsh": "0-2", "Lee May": "1-1", "Mike Budd": "1-2", "Richard Boyce": "2-0", "Jordy Chalmers": "1-2", "Steve Kenna": "1-3", "Cameron Walsh": "2-0", "James Boyce": "1-3", "Cathy & Oliver": "1-3", "Lee Grainger": "1-2", "Jason Parsons": "1-2", "Dave Budd": "2-1", "Elliot Walsh": "0-2" },
+  17: { "Kirk Walsh": "0-2", "Lee May": "0-1", "Mike Budd": "1-3", "Richard Boyce": "1-3", "Jordy Chalmers": "2-1", "Steve Kenna": "0-2", "Cameron Walsh": "1-3", "James Boyce": "2-2", "Cathy & Oliver": "1-2", "Lee Grainger": "1-3", "Jason Parsons": "1-2", "Dave Budd": "1-3", "Elliot Walsh": "0-1" },
+  18: { "Kirk Walsh": "1-2", "Lee May": "2-1", "Mike Budd": "1-1", "Richard Boyce": "0-2", "Jordy Chalmers": "1-3", "Steve Kenna": "1-2", "Cameron Walsh": "0-1", "James Boyce": "1-3", "Cathy & Oliver": "1-2", "Lee Grainger": "1-3", "Jason Parsons": "1-2", "Dave Budd": "0-3", "Elliot Walsh": "2-2" },
+  19: { "Kirk Walsh": "0-2", "Lee May": "0-2", "Mike Budd": "0-2", "Richard Boyce": "1-1", "Jordy Chalmers": "1-3", "Steve Kenna": "0-2", "Cameron Walsh": "0-2", "James Boyce": "0-1", "Cathy & Oliver": "1-2", "Lee Grainger": "0-2", "Jason Parsons": "1-2", "Dave Budd": "0-2", "Elliot Walsh": "0-1" },
+  20: { "Kirk Walsh": "1-2", "Lee May": "1-2", "Mike Budd": "1-2", "Richard Boyce": "2-0", "Jordy Chalmers": "2-2", "Steve Kenna": "1-2", "Cameron Walsh": "1-2", "James Boyce": "0-2", "Cathy & Oliver": "1-2", "Lee Grainger": "2-2", "Jason Parsons": "1-2", "Dave Budd": "1-1", "Elliot Walsh": "1-3" },
+};
+const FIXTURES = [
+  { id: 1, league: 39, leagueName: "Premier League", home: "Chelsea", away: "Liverpool", kickoff: "Sat 5 Dec, 12:30", searchHome: "Chelsea", searchAway: "Liverpool" },
+  { id: 2, league: 40, leagueName: "Championship", home: "Bristol City", away: "Swansea City", kickoff: "Sat 5 Dec, 12:30", searchHome: "Bristol City", searchAway: "Swansea" },
+  { id: 3, league: 39, leagueName: "Premier League", home: "Manchester United", away: "Coventry City", kickoff: "Sat 5 Dec, 15:00", searchHome: "Manchester United", searchAway: "Coventry", altHomeTokens: ["Man United"] },
+  { id: 4, league: 39, leagueName: "Premier League", home: "Tottenham Hotspur", away: "Arsenal", kickoff: "Sun 6 Dec, 16:30", searchHome: "Tottenham", searchAway: "Arsenal", altHomeTokens: ["Spurs"] },
+  { id: 5, league: 40, leagueName: "Championship", home: "West Ham United", away: "Middlesbrough", kickoff: "Tue 8 Dec, 20:00", searchHome: "West Ham", searchAway: "Middlesbrough" },
+  { id: 6, league: 40, leagueName: "Championship", home: "Derby County", away: "Bristol City", kickoff: "Wed 9 Dec, 19:45", searchHome: "Derby", searchAway: "Bristol City" },
+  { id: 7, league: 40, leagueName: "Championship", home: "Bolton Wanderers", away: "Wrexham", kickoff: "Fri 11 Dec, 20:00", searchHome: "Bolton", searchAway: "Wrexham" },
+  { id: 8, league: 40, leagueName: "Championship", home: "Queens Park Rangers", away: "Watford", kickoff: "Sat 12 Dec, 12:30", searchHome: "QPR", searchAway: "Watford", altHomeTokens: ["Queens Park Rangers"] },
+  { id: 9, league: 42, leagueName: "League Two", home: "Bristol Rovers", away: "Accrington Stanley", kickoff: "Sat 12 Dec, 15:00", searchHome: "Bristol Rovers", searchAway: "Accrington" },
+  { id: 10, league: 39, leagueName: "Premier League", home: "Coventry City", away: "Aston Villa", kickoff: "Sun 13 Dec, 16:30", searchHome: "Coventry", searchAway: "Aston Villa" },
+  { id: 11, league: 39, leagueName: "Premier League", home: "Liverpool", away: "Tottenham Hotspur", kickoff: "Sat 19 Dec, 17:30", searchHome: "Liverpool", searchAway: "Tottenham", altAwayTokens: ["Spurs"] },
+  { id: 12, league: 39, leagueName: "Premier League", home: "Arsenal", away: "Manchester United", kickoff: "Sun 20 Dec, 16:30", searchHome: "Arsenal", searchAway: "Manchester United", altAwayTokens: ["Man United"] },
+  { id: 13, league: 39, leagueName: "Premier League", home: "Chelsea", away: "Aston Villa", kickoff: "Mon 21 Dec, 20:00", searchHome: "Chelsea", searchAway: "Aston Villa" },
+  { id: 14, league: 41, leagueName: "League One", home: "Oxford United", away: "Plymouth Argyle", kickoff: "Sat 26 Dec, 15:00", searchHome: "Oxford United", searchAway: "Plymouth" },
+  { id: 15, league: 42, leagueName: "League Two", home: "Bristol Rovers", away: "Walsall", kickoff: "Sat 26 Dec, 15:00", searchHome: "Bristol Rovers", searchAway: "Walsall" },
+  { id: 16, league: 39, leagueName: "Premier League", home: "Newcastle United", away: "Manchester City", kickoff: "Sat 26 Dec, 20:00", searchHome: "Newcastle", searchAway: "Manchester City" },
+  { id: 17, league: 39, leagueName: "Premier League", home: "Coventry City", away: "Chelsea", kickoff: "Sun 27 Dec, 14:00", searchHome: "Coventry", searchAway: "Chelsea" },
+  { id: 18, league: 39, leagueName: "Premier League", home: "Everton", away: "Manchester City", kickoff: "Tue 29 Dec, 20:15", searchHome: "Everton", searchAway: "Manchester City" },
+  { id: 19, league: 39, leagueName: "Premier League", home: "Fulham", away: "Arsenal", kickoff: "Wed 30 Dec, 19:30", searchHome: "Fulham", searchAway: "Arsenal" },
+  { id: 20, league: 39, leagueName: "Premier League", home: "Aston Villa", away: "Liverpool", kickoff: "Wed 30 Dec, 20:15", searchHome: "Aston Villa", searchAway: "Liverpool" },
+];
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const sel=$('sel'),tip=$('tip');let cur=0;
+FIXTURES.forEach((f,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${i+1}. ${f.home} v ${f.away}`;sel.appendChild(o)});
+// fixed 0..MAXG axes across all games so charts compare
+let MAXG=3;Object.values(PREDICTIONS).forEach(g=>Object.values(g).forEach(v=>{const[a,b]=v.split('-').map(Number);MAXG=Math.max(MAXG,a,b)}));
+const W=640,H=560,L=72,R=20,T=16,B=64,pw=W-L-R,ph=H-T-B,N=MAXG+1;
+const X=v=>L+(v+.5)*pw/N,Y=v=>T+ph-(v+.5)*ph/N;
+function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e}
+const svg=$('chart');
+function draw(){
+ const f=FIXTURES[cur],g=PREDICTIONS[f.id]||{};svg.innerHTML='';
+ $('lg').textContent=f.leagueName;$('ko').textContent=f.kickoff;$('match').textContent=`${f.home} v ${f.away}`;sel.value=cur;
+ $('prev').disabled=cur===0;$('next').disabled=cur===FIXTURES.length-1;
+ // zones: home win above diagonal, away win below
+ const x0=L,x1=L+pw,y0=T,y1=T+ph;
+ el('polygon',{points:`${x0},${y0} ${x1},${y0} ${x1},${y1}`.replace(/(.*)/,`${x0},${y0} ${x1},${y0} ${x0},${y1}`),fill:'var(--home)'}).setAttribute('points',`${x0},${y0} ${x1},${y0} ${x0},${y1}`);
+ el('polygon',{points:`${x1},${y0} ${x1},${y1} ${x0},${y1}`,fill:'var(--away)'});
+ el('line',{x1:x0,y1:y1,x2:x1,y2:y0,stroke:'var(--amber)','stroke-width':1.5,'stroke-dasharray':'2 5',opacity:.7});
+ const z=(t,x,y,a)=>{const e=el('text',{x,y,class:'zone','text-anchor':a});e.textContent=t};
+ z('HOME WIN',x0+8,y0+16,'start');z('AWAY WIN',x1-8,y1-8,'end');
+ const dz=el('text',{x:x1-6,y:y0+16,class:'zone','text-anchor':'end'});dz.textContent='draws on dotted line';
+ for(let v=0;v<N;v++){
+  el('line',{x1:X(v),y1:y0,x2:X(v),y2:y1,stroke:'var(--grid)'});el('line',{x1:x0,y1:Y(v),x2:x1,y2:Y(v),stroke:'var(--grid)'});
+  const a=el('text',{x:X(v),y:y1+22,class:'ax','text-anchor':'middle'});a.textContent=v;
+  const b=el('text',{x:x0-12,y:Y(v)+4,class:'ax','text-anchor':'end'});b.textContent=v}
+ el('line',{x1:x0,y1:y1,x2:x1,y2:y1,stroke:'var(--line)'});el('line',{x1:x0,y1:y0,x2:x0,y2:y1,stroke:'var(--line)'});
+ const xt=el('text',{x:L+pw/2,y:H-8,class:'axt','text-anchor':'middle'});xt.textContent=`${f.away} goals (away) →`;
+ const yt=el('text',{transform:`translate(18 ${T+ph/2}) rotate(-90)`,class:'axt','text-anchor':'middle'});yt.textContent=`${f.home} goals (home) →`;
+ const bins={};Object.entries(g).forEach(([n,s])=>(bins[s]=bins[s]||[]).push(n));
+ const list=Object.entries(bins).map(([s,n])=>({s,n,h:+s.split('-')[0],a:+s.split('-')[1]})).sort((p,q)=>q.n.length-p.n.length);
+ const cell=Math.min(pw,ph)/N,rmax=cell*.46,mx=Math.max(1,...list.map(d=>d.n.length));
+ const r=c=>Math.max(12,rmax*Math.sqrt(c/mx));
+ if(f.result){const e=el('g',{class:'act'});el('circle',{cx:X(f.result.away),cy:Y(f.result.home),r:rmax+4},e);$('actKey').hidden=false}else $('actKey').hidden=true;
+ [...list].reverse().forEach(d=>{
+  const gr=el('g',{class:'b',tabindex:0,role:'button','aria-label':`${d.s}: ${d.n.length} player${d.n.length>1?'s':''}: ${d.n.join(', ')}`});
+  el('circle',{cx:X(d.a),cy:Y(d.h),r:r(d.n.length)},gr);
+  if(d.n.length>1){const t=el('text',{x:X(d.a),y:Y(d.h),class:'bl'},gr);t.textContent=d.n.length}
+  const show=e=>{document.querySelectorAll('.b.on').forEach(x=>x.classList.remove('on'));gr.classList.add('on');
+   tip.innerHTML=`<b>${f.home} ${d.h}–${d.a} ${f.away}</b><br>${d.n.join(', ')}`;
+   const p=e.clientX!==undefined&&e.type!=='focus'?{x:e.clientX,y:e.clientY}:(()=>{const q=gr.getBoundingClientRect();return{x:q.left+q.width/2,y:q.top}})();
+   tip.style.left=Math.min(innerWidth-240,Math.max(8,p.x+12))+'px';tip.style.top=Math.max(8,p.y-60)+'px';tip.style.opacity=1;
+   $('read').innerHTML=`<b>${d.s}</b> · ${d.n.length} of ${Object.keys(g).length} — ${d.n.join(', ')}`};
+  gr.addEventListener('mousemove',show);gr.addEventListener('click',show);gr.addEventListener('focus',show);
+  gr.addEventListener('mouseleave',()=>tip.style.opacity=0);gr.addEventListener('blur',()=>tip.style.opacity=0)});
+ const top=list[0],tot=Object.keys(g).length;
+ let hw=0,dw=0,aw=0;list.forEach(d=>{const c=d.n.length;d.h>d.a?hw+=c:d.h<d.a?aw+=c:dw+=c});
+ $('head').innerHTML=top?`Most popular: <b>${top.s}</b> (${top.n.length} of ${tot}) · ${hw} home · ${dw} draw · ${aw} away`:'No predictions yet';
+ $('read').textContent='Tap or hover a bubble to see who picked it.';
+ $('tbl').innerHTML='<tr><th>SCORE</th><th>#</th><th>PLAYERS</th></tr>'+list.map(d=>`<tr><td>${d.s}</td><td>${d.n.length}</td><td>${d.n.join(', ')}</td></tr>`).join('');
+}
+sel.onchange=()=>{cur=+sel.value;draw()};$('prev').onclick=()=>{cur--;draw()};$('next').onclick=()=>{cur++;draw()};
+document.addEventListener('keydown',e=>{if(e.target===sel)return;if(e.key==='ArrowLeft'&&cur>0){cur--;draw()}if(e.key==='ArrowRight'&&cur<FIXTURES.length-1){cur++;draw()}});
+draw();
+</script></body></html>
