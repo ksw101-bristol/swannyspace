@@ -4,8 +4,8 @@
 <title>The 92 Club · Prediction Bubbles</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#16211c;--soft:#5b675f;--bg:#fff;--panel:#f5f7f5;--line:#e2e6e2;--grid:#e9edea;--green:#1f7a4d;--bubble:#2f8f5f;--amber:#d98c1f;--home:#e8f3ec;--away:#eef2f8;--draw:#f6f1e4}
-@media(prefers-color-scheme:dark){:root{--ink:#e8eee9;--soft:#9aa89f;--bg:#111815;--panel:#1a231f;--line:#2b3731;--grid:#25302b;--green:#4cc28a;--bubble:#4cc28a;--amber:#f0a840;--home:#16261e;--away:#161e29;--draw:#262215}}
+:root{--ink:#16211c;--soft:#5b675f;--bg:#fff;--panel:#f5f7f5;--line:#e2e6e2;--grid:#e9edea;--green:#1f7a4d;--bubble:#2f8f5f;--amber:#d98c1f;--gold:#f5b800;--goldline:#a87500;--home:#e8f3ec;--away:#eef2f8;--draw:#f6f1e4}
+@media(prefers-color-scheme:dark){:root{--ink:#e8eee9;--soft:#9aa89f;--bg:#111815;--panel:#1a231f;--line:#2b3731;--grid:#25302b;--green:#4cc28a;--bubble:#4cc28a;--amber:#f0a840;--gold:#ffc61a;--goldline:#fff1b8;--home:#16261e;--away:#161e29;--draw:#262215}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Work Sans',sans-serif}
 .wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--green)}
@@ -25,7 +25,13 @@ svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .b{cursor:pointer}.b circle{fill:var(--bubble);fill-opacity:.82;stroke:var(--panel);stroke-width:2;transition:fill-opacity .15s}
 .b:hover circle,.b:focus circle,.b.on circle{fill-opacity:1;stroke:var(--ink);stroke-width:2}.b:focus{outline:none}
 .bl{font:700 16px 'IBM Plex Mono',monospace;fill:#fff;pointer-events:none;text-anchor:middle;dominant-baseline:central}
-.act circle{fill:none;stroke:var(--amber);stroke-width:3;stroke-dasharray:4 3}
+.act circle{fill:none;stroke:var(--gold);stroke-width:4;stroke-dasharray:5 4}
+.b.gold circle{fill:var(--gold);fill-opacity:1;stroke:var(--goldline);stroke-width:3}
+.b.gold .bl{fill:#2a1d00}
+.back{display:inline-block;margin-bottom:14px;font:600 13px 'Work Sans',sans-serif;color:var(--green);text-decoration:none;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.chip{font:600 11px 'IBM Plex Mono',monospace;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--soft)}
+.chip.live{background:var(--gold);color:#2a1d00}
+.chip.ft{background:var(--amber);color:#2a1d00}
 #tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.45;max-width:230px;opacity:0;transition:opacity .1s;z-index:9}
 #tip b{font-family:'IBM Plex Mono',monospace}
 .readout{margin-top:10px;font-size:13px;color:var(--soft);min-height:20px}.readout b{color:var(--ink)}
@@ -36,16 +42,17 @@ td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertic
 .legend i{display:inline-block;border-radius:50%;background:var(--bubble);vertical-align:middle;margin-right:4px}
 .note{font-size:12px;color:var(--soft);margin-top:18px;text-align:center}
 </style></head><body><div class="wrap">
+<a class="back" href="/" id="back">← Back to home</a>
 <div class="eyebrow">The 92 Club · December</div>
 <h1>Prediction <span>Bubbles</span></h1>
 <p class="sub">Where the league thinks each game will land. Bigger bubble = more players picked that scoreline.</p>
 <div class="controls"><button class="nav" id="prev" aria-label="Previous game">‹</button><select id="sel" aria-label="Choose game"></select><button class="nav" id="next" aria-label="Next game">›</button></div>
 <div class="card">
-<div class="meta"><span id="lg"></span><span id="ko"></span></div>
+<div class="meta"><span id="lg"></span><span id="ko"></span><span id="st" class="chip" hidden></span></div>
 <h2 class="match" id="match"></h2>
 <p class="headline" id="head"></p>
 <svg id="chart" viewBox="0 0 640 560" role="img" aria-label="Bubble chart of score predictions"></svg>
-<div class="legend"><span><i style="width:8px;height:8px"></i>1 player</span><span><i style="width:14px;height:14px"></i>3 players</span><span><i style="width:22px;height:22px"></i>6 players</span><span id="actKey" hidden>◌ Actual result</span></div>
+<div class="legend"><span><i style="width:8px;height:8px"></i>1 player</span><span><i style="width:14px;height:14px"></i>3 players</span><span><i style="width:22px;height:22px"></i>6 players</span><span id="actKey" hidden><i style="width:12px;height:12px;background:var(--gold);border:1px solid var(--goldline)"></i>Current score</span></div>
 <div class="readout" id="read">Tap or hover a bubble to see who picked it.</div>
 <details><summary>Table view</summary><table id="tbl"></table></details>
 </div>
@@ -97,6 +104,12 @@ const FIXTURES = [
   { id: 20, league: 39, leagueName: "Premier League", home: "Aston Villa", away: "Liverpool", kickoff: "Wed 30 Dec, 20:15", searchHome: "Aston Villa", searchAway: "Liverpool" },
 ];
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const POLL_MS=60000,ROUND_FROM="2026-12-05",ROUND_TO="2026-12-30";let SCORE={};
+function findMatch(fx,ms){const ht=[fx.searchHome,...(fx.altHomeTokens||[])],at=[fx.searchAway,...(fx.altAwayTokens||[])];
+ return ms.find(m=>ht.some(t=>m.home.includes(t)||t.includes(m.home))&&at.some(t=>m.away.includes(t)||t.includes(m.away)))}
+async function poll(){try{const r=await fetch(`/.netlify/functions/scores?from=${ROUND_FROM}&to=${ROUND_TO}`);const d=await r.json();const ms=d.fixtures||d.matches||[];
+ SCORE={};FIXTURES.forEach(fx=>{const m=findMatch(fx,ms);if(!m)return;const h=m.liveHomeScore??m.homeScore,a=m.liveAwayScore??m.awayScore;
+  if(h==null||a==null||m.status==='NS')return;SCORE[fx.id]={h,a,status:m.status}});draw()}catch(e){console.error('scores',e)}}
 const sel=$('sel'),tip=$('tip');let cur=0;
 FIXTURES.forEach((f,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${i+1}. ${f.home} v ${f.away}`;sel.appendChild(o)});
 // fixed 0..MAXG axes across all games so charts compare
@@ -128,9 +141,13 @@ function draw(){
  const list=Object.entries(bins).map(([s,n])=>({s,n,h:+s.split('-')[0],a:+s.split('-')[1]})).sort((p,q)=>q.n.length-p.n.length);
  const cell=Math.min(pw,ph)/N,rmax=cell*.46,mx=Math.max(1,...list.map(d=>d.n.length));
  const r=c=>Math.max(12,rmax*Math.sqrt(c/mx));
- if(f.result){const e=el('g',{class:'act'});el('circle',{cx:X(f.result.away),cy:Y(f.result.home),r:rmax+4},e);$('actKey').hidden=false}else $('actKey').hidden=true;
+ const sc=SCORE[f.id]||(f.result?{h:f.result.home,a:f.result.away,status:'FT'}:null);
+ const hit=sc&&list.some(d=>d.h===sc.h&&d.a===sc.a);
+ if(sc&&!hit&&sc.h<N&&sc.a<N){const e=el('g',{class:'act'});el('circle',{cx:X(sc.a),cy:Y(sc.h),r:12},e)}
+ $('actKey').hidden=!sc;
+ const st=$('st');if(sc){const ft=sc.status==='FT';st.hidden=false;st.className='chip '+(ft?'ft':'live');st.textContent=(ft?'FT ':'LIVE ')+sc.h+'–'+sc.a}else st.hidden=true;
  [...list].reverse().forEach(d=>{
-  const gr=el('g',{class:'b',tabindex:0,role:'button','aria-label':`${d.s}: ${d.n.length} player${d.n.length>1?'s':''}: ${d.n.join(', ')}`});
+  const gr=el('g',{class:'b'+(sc&&d.h===sc.h&&d.a===sc.a?' gold':''),tabindex:0,role:'button','aria-label':`${d.s}: ${d.n.length} player${d.n.length>1?'s':''}: ${d.n.join(', ')}`});
   el('circle',{cx:X(d.a),cy:Y(d.h),r:r(d.n.length)},gr);
   if(d.n.length>1){const t=el('text',{x:X(d.a),y:Y(d.h),class:'bl'},gr);t.textContent=d.n.length}
   const show=e=>{document.querySelectorAll('.b.on').forEach(x=>x.classList.remove('on'));gr.classList.add('on');
@@ -148,5 +165,5 @@ function draw(){
 }
 sel.onchange=()=>{cur=+sel.value;draw()};$('prev').onclick=()=>{cur--;draw()};$('next').onclick=()=>{cur++;draw()};
 document.addEventListener('keydown',e=>{if(e.target===sel)return;if(e.key==='ArrowLeft'&&cur>0){cur--;draw()}if(e.key==='ArrowRight'&&cur<FIXTURES.length-1){cur++;draw()}});
-draw();
+draw();poll();setInterval(poll,POLL_MS);
 </script></body></html>
