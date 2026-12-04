@@ -104,7 +104,7 @@ textarea:focus-visible{outline:3px solid var(--coral);outline-offset:1px;border-
     </div>
     <p class="meta" id="stat" aria-live="polite"></p>
   </section>
-  <p class="note">Every day brings a new set of seven. The deck is shuffled, and every definition comes up once before any repeats, then it reshuffles. The order depends only on the date, so his phone and laptop show the same seven. Each person signs in with a name and PIN, and their scores and missed cards are saved online. If the server can't be reached, they're saved on the device instead. The wording follows what AQA mark schemes usually credit. AQA doesn't publish an official list, so check anything that differs from what his teacher says. The optional topic is left out.</p>
+  <p class="note">Every day brings a new set of seven. The deck is shuffled, and every definition comes up once before any repeats, then it reshuffles. The order depends only on the date, so your phone and laptop show the same seven. Each person signs in with a name and PIN, and their scores and missed cards are saved online. If the server can't be reached, they're saved on the device instead. The wording follows what AQA mark schemes usually credit. AQA doesn't publish an official list, so check anything that differs from what your teacher says. The optional topic is left out.</p>
 </main>
 
 <script>
@@ -236,11 +236,11 @@ function start(m){mode=m;pos=0;shown=false;score={};typed='';
 function pips(){$('pips').innerHTML=set.map((i,n)=>{const s=(res[dKey]||{})[keyOf(i)];const c=s===true?'y':s===false?'n':(mode==='today'&&n===pos?'on':'');return `<span class="pip ${c}">${s===true?'✓':s===false?'✗':n+1}</span>`}).join('')}
 function render(){
   pips();
-  if(!list.length){card.innerHTML=`<span class="chip">Missed cards</span><h2 class="term">Nothing to practise</h2><p class="hint">Any card marked “Not yet” lands here until he gets it right.</p><div class="acts"><button class="pri" id="bk">Back to today</button></div>`;$('bk').onclick=()=>goDay(dayIdx);return}
+  if(!list.length){card.innerHTML=`<span class="chip">Missed cards</span><h2 class="term">Nothing to practise</h2><p class="hint">Any card marked “Not yet” lands here until you get it right.</p><div class="acts"><button class="pri" id="bk">Back to today</button></div>`;$('bk').onclick=()=>goDay(dayIdx);return}
   if(pos>=list.length){
     const got=list.filter(i=>score[keyOf(i)]).length;
     const nl=dayLabel(vd+1),nlc=vd+1===dayIdx+1?"tomorrow's":nl+"'s";
-    card.innerHTML=`<span class="chip">${mode==='miss'?'Missed cards':dayLabel(vd)+(vd===dayIdx?"'s set done":' set done')}</span><div class="big">${got} / ${list.length}</div><p class="hint">${mode==='miss'?'Cards he got right have been taken off the missed list.':`Feeling keen? You can answer ${nlc} seven now. They'll show as done when that day comes.`}</p><div class="sum"><ul>${list.map(i=>`<li><span class="mk ${score[keyOf(i)]?'y':'n'}">${score[keyOf(i)]?'✓':'✗'}</span><span><b>${Q[i][1]}</b><br><span class="hint">${Q[i][2].replace(/<\/?b>/g,'')}</span></span></li>`).join('')}</ul></div><div class="acts">${mode==='miss'?'<button class="pri" id="bk">Back to today</button>':`<button class="pri" id="nx">Answer ${nlc} seven</button>${vd!==dayIdx?'<button class="ghost" id="bk">Back to today</button>':''}`}</div>`;
+    card.innerHTML=`<span class="chip">${mode==='miss'?'Missed cards':dayLabel(vd)+(vd===dayIdx?"'s set done":' set done')}</span><div class="big">${got} / ${list.length}</div><p class="hint">${mode==='miss'?'Cards you got right have been taken off the missed list.':`Feeling keen? You can answer ${nlc} seven now. They'll show as done when that day comes.`}</p><div class="sum"><ul>${list.map(i=>`<li><span class="mk ${score[keyOf(i)]?'y':'n'}">${score[keyOf(i)]?'✓':'✗'}</span><span><b>${Q[i][1]}</b><br><span class="hint">${Q[i][2].replace(/<\/?b>/g,'')}</span></span></li>`).join('')}</ul></div><div class="acts">${mode==='miss'?'<button class="pri" id="bk">Back to today</button>':`<button class="pri" id="nx">Answer ${nlc} seven</button>${vd!==dayIdx?'<button class="ghost" id="bk">Back to today</button>':''}`}</div>`;
     if($('nx'))$('nx').onclick=()=>goDay(vd+1);
     if($('bk'))$('bk').onclick=()=>goDay(dayIdx);stats();return}
   const i=list[pos],q=Q[i];
@@ -252,7 +252,7 @@ function render(){
       chk=`<p class="mine"><b>Your answer:</b> ${esc(typed)}</p><ul class="kw">${r.items.map(x=>`<li><span class="mk ${x.hit?'y':'n'}">${x.hit?'✓':'✗'}</span><span>${esc(x.p)}</span></li>`).join('')}</ul>`+
         `<p class="verdict ${r.ok?'y':'n'}">${r.ok?`Looks like a “Got it”: ${r.hits} of ${r.items.length} key points found.`:`Probably “Not yet”: ${r.hits} of ${r.items.length} key points found. Check the ✗ ones.`}</p>`;
     }
-    body=`<div class="ans">${q[2]}</div>${chk||'<p class="hint">Did his answer include the highlighted key words?</p>'}<div class="acts"><button class="yes${sug===true?' sug':''}" id="y">Got it</button><button class="no${sug===false?' sug':''}" id="n">Not yet</button></div>`;
+    body=`<div class="ans">${q[2]}</div>${chk||'<p class="hint">Did your answer include the highlighted key words?</p>'}<div class="acts"><button class="yes${sug===true?' sug':''}" id="y">Got it</button><button class="no${sug===false?' sug':''}" id="n">Not yet</button></div>`;
   }else body=`<label class="hint" for="ta">Type the definition (or say it out loud and leave this blank), then check.</label><textarea id="ta" autocomplete="off" spellcheck="true" placeholder="Your definition…"></textarea><div class="acts"><button class="pri" id="rv">Check answer</button></div>`;
   card.innerHTML=`<span class="chip">${q[0]} · ${pos+1} of ${list.length}${mode==='miss'?' · missed':vd!==dayIdx?' · '+dayLabel(vd)+"'s set":''}</span><h2 class="term">${q[1]}</h2>`+body;
   if(shown){$('y').onclick=()=>mark(true);$('n').onclick=()=>mark(false);(document.querySelector('.sug')||$('y')).focus()}
