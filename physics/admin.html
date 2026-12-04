@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2799">
+<title>Physics 7 Admin</title>
+<link rel="icon" type="image/png" href="/physics/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a teacher's mark book: calm and factual, so you can see at a glance who's keeping up
+   IDEA: the app's own blue band with a register of students beneath it
+   PICTURE: one card per user with today's status, streak and accuracy up front
+   COLOUR and TYPE: same ultramarine, white and coral as the app; Archivo 800 + Inter
+   LAYOUT: header band, totals row, user cards that expand for topic breakdown and missed list */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fc,#0c0f24);--ink:light-dark(#121428,#eef0ff);--soft:light-dark(#5a5f7a,#a9aecb);--blue:#2b3cff;--blueD:light-dark(#2b3cff,#1d2799);--card:light-dark(#ffffff,#161a3a);--line:light-dark(#e3e6f2,#2a2f58);--coral:#ff5a3c;--ok:light-dark(#0e7a55,#4fd3a0);--amber:light-dark(#b26a00,#f2b544)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:600 16px Inter,system-ui,sans-serif}
+button{min-height:44px;border-radius:12px;border:0;padding:0 18px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:var(--blueD);color:#fff;padding:calc(env(safe-area-inset-top) + clamp(20px,4vw,36px)) max(5vw,16px) 84px}
+.top .in{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,5vw,40px)}.top p{margin:4px 0 0;opacity:.85;font-size:15px}
+.top button{background:rgba(255,255,255,.16);color:#fff}
+main{max-width:900px;margin:-60px auto 0;padding:0 max(4vw,14px) calc(48px + env(safe-area-inset-bottom))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,28px);box-shadow:0 18px 40px -22px rgba(20,30,120,.35)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tot div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tot b{display:block;font:800 30px/1.1 Archivo,sans-serif}.tot span{color:var(--soft);font-size:14px}
+.users{display:grid;gap:14px;margin-top:18px}
+details.u{background:var(--card);border:1px solid var(--line);border-radius:16px}
+details.u summary{list-style:none;cursor:pointer;padding:16px 18px;display:grid;gap:10px}
+details.u summary::-webkit-details-marker{display:none}
+.uh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;justify-content:space-between}
+.uh h2{font-size:22px}.uh small{color:var(--soft);font-size:14px}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.st div{background:light-dark(#f3f5fd,#10142f);border-radius:10px;padding:8px 10px}
+.st b{display:block;font-size:18px}.st span{color:var(--soft);font-size:13px}
+.tag{display:inline-block;justify-self:start;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px}
+.tag.y{background:light-dark(#e3f6ee,#0f3326);color:var(--ok)}.tag.p{background:light-dark(#fff4e0,#3a2c10);color:var(--amber)}.tag.n{background:light-dark(#fff0ec,#3a2030);color:var(--coral)}
+.more{padding:0 18px 18px;display:grid;gap:18px;border-top:1px solid var(--line);padding-top:16px}
+.more h3{font-size:16px;margin-bottom:8px}
+.days{display:flex;flex-wrap:wrap;gap:5px}
+.d{width:26px;height:26px;border-radius:7px;background:var(--line);display:grid;place-items:center;font-size:11px;color:var(--soft)}
+.d.full{background:var(--ok);color:#fff}.d.part{background:var(--amber);color:#fff}.d.fut{outline:2px dashed var(--ok);outline-offset:-2px}.d.today{box-shadow:0 0 0 2px var(--ink)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) 1fr 3.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar .t i{display:block;height:100%;background:var(--blue)}
+.bar em{font-style:normal;text-align:right;color:var(--soft);white-space:nowrap}
+.miss{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.miss li{font-size:14px;background:light-dark(#fff0ec,#3a2030);color:var(--ink);border-radius:8px;padding:3px 8px}
+.del{background:transparent;color:var(--coral);border:2px solid var(--line);justify-self:start}
+.login{display:grid;gap:12px;max-width:420px}
+.login input{min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:light-dark(#f7f8fd,#0f1230);color:var(--ink);font-weight:400}
+.pri{background:var(--blue);color:#fff}
+.err{color:var(--coral);font-weight:600;margin:0}
+.soft{color:var(--soft);font-size:14px;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);align-items:center}
+.legend .d{width:16px;height:16px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div><h1>Physics 7 admin</h1><p id="sub">Who's revising, and how it's going</p></div>
+  <div><button id="refresh" hidden>Refresh</button> <button id="out" hidden>Sign out</button></div>
+</div></header>
+<main id="main"><section class="panel"><p class="soft">Loading…</p></section></main>
+
+<script>
+{
+const API='/api/physics',PER=7,N=100,DAYS=Math.ceil(N/PER),START=Date.UTC(2026,11,4);
+const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+const TI=Math.round((today-START)/864e5);
+const keyFor=d=>String(START+d*864e5),idxOf=k=>Math.round((Number(k)-START)/864e5);
+const ss={get(){try{return sessionStorage.getItem('p7.admin')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('p7.admin',v):sessionStorage.removeItem('p7.admin')}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id),main=$('main');
+let key=ss.get(),topicOf={},topics=[];
+async function loadTopics(){try{const t=await (await fetch('/physics/index.html',{cache:'no-store'})).text();const m=t.match(/const Q=(\[[\s\S]*?\n\]);/);
+  const Q=new Function('return '+m[1])();Q.forEach(q=>{topicOf[q[1]]=q[0];if(!topics.includes(q[0]))topics.push(q[0])})}catch(e){}}
+async function api(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Server error ('+r.status+')');return j}
+const when=ms=>{if(!ms)return'never';const d=new Date(ms),diff=(today-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5;
+  const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return diff<=0?'today, '+t:diff===1?'yesterday, '+t:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+function login(msg){$('refresh').hidden=$('out').hidden=true;
+  main.innerHTML=`<section class="panel"><form class="login" id="lf"><h2>Admin sign-in</h2><p class="soft">Enter the admin key you set as PHYSICS_ADMIN_KEY in Netlify.</p><input id="k" type="password" autocomplete="current-password" aria-label="Admin key" required>${msg?`<p class="err">${esc(msg)}</p>`:''}<button class="pri">Show progress</button></form></section>`;
+  $('k').focus();$('lf').onsubmit=e=>{e.preventDefault();key=$('k').value;show()}}
+function stat(u){
+  const days=Object.keys(u.res).map(k=>({i:idxOf(k),r:u.res[k],n:Object.keys(u.res[k]||{}).length}));
+  const full=new Set(days.filter(d=>d.n>=PER).map(d=>d.i)),part=new Set(days.filter(d=>d.n>0&&d.n<PER).map(d=>d.i));
+  let ans=0,ok=0;const byT={};
+  for(const d of days)for(const [t,v] of Object.entries(d.r||{})){ans++;if(v)ok++;const tp=topicOf[t]||'Other';(byT[tp]=byT[tp]||[0,0])[0]++;if(v)byT[tp][1]++}
+  let s=0,d=full.has(TI)?TI:TI-1;while(full.has(d)){s++;d--}
+  const cyc=Math.floor(TI/DAYS),seen=new Set();for(let x=cyc*DAYS;x<cyc*DAYS+DAYS;x++){const r=u.res[keyFor(x)];if(r)for(const t in r)seen.add(t)}
+  const tn=(u.res[keyFor(TI)]?Object.keys(u.res[keyFor(TI)]).length:0);
+  return{full,part,ans,ok,byT,streak:s,ahead:[...full].filter(i=>i>TI).length,round:seen.size,tn,last:Math.max(u.updated||0,u.created||0)}}
+function card(u){const s=stat(u),pct=s.ans?Math.round(s.ok/s.ans*100):null;
+  const tag=s.tn>=PER?'<span class="tag y">Today done</span>':s.tn?`<span class="tag p">Today ${s.tn}/${PER}</span>`:'<span class="tag n">Not started today</span>';
+  const strip=[];for(let d=Math.max(0,TI-20);d<=TI+Math.max(3,s.ahead);d++){const dt=new Date(START+d*864e5);
+    strip.push(`<span class="d ${s.full.has(d)?'full':s.part.has(d)?'part':''}${d>TI&&s.full.has(d)?' fut':''}${d===TI?' today':''}" title="${dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}">${dt.getUTCDate()}</span>`)}
+  const tps=(topics.length?topics:Object.keys(s.byT)).filter(t=>s.byT[t]).map(t=>{const [a,o]=s.byT[t],p=Math.round(o/a*100);return`<div class="bar"><span>${esc(t)}</span><span class="t"><i style="width:${p}%"></i></span><em>${p}% · ${a}</em></div>`}).join('');
+  return`<details class="u"><summary><div class="uh"><h2>${esc(u.name)}</h2><small>Last active ${esc(when(s.last))}</small></div>${tag}
+  <div class="st"><div><b>${s.streak} day${s.streak===1?'':'s'}</b><span>Current streak</span></div><div><b>${s.full.size}</b><span>Sets completed${s.ahead?` (${s.ahead} ahead)`:''}</span></div><div><b>${pct===null?'–':pct+'%'}</b><span>Correct (${s.ok}/${s.ans})</span></div><div><b>${s.round}/${N}</b><span>This round</span></div><div><b>${u.missed.length}</b><span>On missed list</span></div></div></summary>
+  <div class="more"><div><h3>Daily sets</h3><div class="days">${strip.join('')}</div><div class="legend" style="margin-top:8px"><span class="d full"></span>All 7 done<span class="d part"></span>Started<span class="d fut"></span>Done early</div></div>
+  ${tps?`<div><h3>Accuracy by topic</h3><div class="bars">${tps}</div></div>`:''}
+  <div><h3>Still on the missed list</h3>${u.missed.length?`<ul class="miss">${u.missed.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'<p class="soft">Nothing. Every missed card has since been answered correctly.</p>'}</div>
+  <p class="soft">Joined ${esc(when(u.created))}. Sign-in name: ${esc(u.id)}</p>
+  <button class="del" data-u="${esc(u.id)}">Delete this user</button></div></details>`}
+async function show(){main.innerHTML='<section class="panel"><p class="soft">Loading…</p></section>';
+  try{const [{users}]=await Promise.all([api({action:'admin',key}),topics.length?0:loadTopics()]);ss.set(key);
+    $('refresh').hidden=$('out').hidden=false;
+    users.sort((a,b)=>Math.max(b.updated||0,b.created||0)-Math.max(a.updated||0,a.created||0));
+    const st=users.map(stat),doneToday=st.filter(s=>s.tn>=PER).length,act=st.filter(s=>s.tn>0).length;
+    $('sub').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+` · set ${TI%DAYS+1} of ${DAYS} in round ${Math.floor(TI/DAYS)+1}`;
+    main.innerHTML=`<div class="tot"><div><b>${users.length}</b><span>Users</span></div><div><b>${doneToday}</b><span>Finished today's set</span></div><div><b>${act}</b><span>Active today</span></div><div><b>${st.reduce((a,s)=>a+s.ans,0)}</b><span>Answers in total</span></div></div>
+    <div class="users">${users.length?users.map(card).join(''):'<section class="panel"><p class="soft">No one has signed in yet.</p></section>'}</div>`;
+    main.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to delete for good';setTimeout(()=>{delete b.dataset.arm;b.textContent='Delete this user'},4000);return}
+      b.disabled=true;try{await api({action:'admin-delete',key,user:b.dataset.u});show()}catch(e){b.textContent=e.message}});
+  }catch(e){ss.set('');login(e.message)}}
+$('refresh').onclick=show;$('out').onclick=()=>{ss.set('');key='';login()};
+key?show():login();
+}
+</script>
+</body>
+</html>
