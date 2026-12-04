@@ -15,6 +15,27 @@ export default async (req) => {
   let body;
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
 
+  // ---- Admin: list everyone's progress, or delete a user. Needs PHYSICS_ADMIN_KEY set in Netlify. ----
+  if (body.action === "admin" || body.action === "admin-delete") {
+    const key = process.env.PHYSICS_ADMIN_KEY || "";
+    if (!key) return json({ error: "Admin isn't set up yet: add PHYSICS_ADMIN_KEY in Netlify's environment variables, then redeploy." }, 503);
+    const h = (s) => crypto.createHash("sha256").update(String(s)).digest();
+    if (!crypto.timingSafeEqual(h(body.key || ""), h(key))) return json({ error: "Wrong admin key." }, 401);
+    const store = getStore("physics7");
+    if (body.action === "admin-delete") {
+      const u = cleanName(body.user);
+      if (!u) return json({ error: "No user given" }, 400);
+      await store.delete(u);
+      return json({ ok: true });
+    }
+    const { blobs } = await store.list();
+    const users = await Promise.all(blobs.map(async (b) => {
+      const r = await store.get(b.key, { type: "json" });
+      return r ? { id: b.key, name: r.name || b.key, created: r.created || null, updated: r.updated || null, res: r.res || {}, missed: r.missed || [] } : null;
+    }));
+    return json({ users: users.filter(Boolean) });
+  }
+
   const display = String(body.user || "").trim().slice(0, 24);
   const user = cleanName(body.user);
   const pin = String(body.pin || "").trim();
