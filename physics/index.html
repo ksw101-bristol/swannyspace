@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b3cff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d2799" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Physics 7">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/physics/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/physics/icon-192.png">
+<link rel="manifest" href="/physics/manifest.webmanifest">
+<title>Physics Seven a Day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brisk, encouraging revision coach — seven cards a day
+   IDEA: an exam flashcard pulled from a deck, with a cycle tracker like a lab logbook
+   PICTURE: the live card itself, large, at the top
+   COLOUR and TYPE: ultramarine field, white card, coral accent; Archivo 800 + Inter
+   LAYOUT: band with date + 5 progress pips, card, then cycle progress and missed-review */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0f24);--ink:light-dark(#121428,#eef0ff);--soft:light-dark(#5a5f7a,#a9aecb);--blue:#2b3cff;--blueD:light-dark(#2b3cff,#1d2799);--card:light-dark(#ffffff,#161a3a);--line:light-dark(#e3e6f2,#2a2f58);--coral:#ff5a3c;--ok:light-dark(#0e7a55,#4fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.term{font-family:Archivo,Inter,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:48px;border-radius:12px;border:0;padding:0 20px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--blueD);color:#fff;padding:calc(env(safe-area-inset-top) + clamp(20px,4vw,40px)) max(5vw,16px,env(safe-area-inset-right)) 96px max(5vw,16px,env(safe-area-inset-left))}
+.top .in{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(30px,6vw,46px)}
+.top p{margin:6px 0 0;opacity:.85;font-size:15px}
+.pips{display:flex;gap:8px}
+.pip{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.55);display:grid;place-items:center;font-size:13px;font-weight:600}
+.pip.on{border-color:#fff;background:#fff;color:var(--blue)}
+.pip.y{background:#fff;border-color:#fff;color:#0e7a55}.pip.n{background:var(--coral);border-color:var(--coral);color:#fff}
+</style>
+<header class="top"><div class="in">
+  <div><h1>Seven a day</h1><p id="sub">AQA A-level Physics definitions</p></div>
+  <div class="pips" id="pips" aria-label="Today's progress"></div>
+</div></header>
+
+<style>
+main{max-width:760px;margin:-72px auto 0;padding:0 max(4vw,14px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 40px -18px rgba(20,30,120,.35);padding:clamp(22px,5vw,40px);min-height:340px;display:flex;flex-direction:column;gap:18px}
+.chip{align-self:flex-start;font-size:13px;font-weight:600;color:var(--blue);background:light-dark(#eef0ff,#232a66);padding:4px 10px;border-radius:999px}
+:root[data-theme=dark] .chip{color:#c9cdff}
+.term{font-size:clamp(30px,6vw,44px)}
+.hint{color:var(--soft);margin:0}
+.ans{border-left:4px solid var(--coral);padding:4px 0 4px 16px;font-size:17px;animation:fade .25s ease}
+.ans b{color:var(--ink);background:light-dark(#fff0ec,#3a2030);padding:0 3px;border-radius:4px}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.pri{background:var(--blue);color:#fff;flex:1 1 200px}
+.yes{background:var(--ok);color:#fff;flex:1 1 140px}:root[data-theme=dark] .yes{color:#06281c}
+.no{background:var(--coral);color:#fff;flex:1 1 140px}
+.ghost{background:transparent;color:var(--blue);border:2px solid var(--line)}
+:root[data-theme=dark] .ghost{color:#c9cdff}
+.sum li{padding:10px 0;border-bottom:1px solid var(--line);list-style:none;display:flex;gap:12px}
+.sum ul{padding:0;margin:0}
+.mk{flex:none;width:24px;font-weight:800}.mk.y{color:var(--ok)}.mk.n{color:var(--coral)}
+textarea{width:100%;min-height:110px;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:light-dark(#f7f8fd,#0f1230);border:2px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--coral);outline-offset:1px;border-color:transparent}
+.mine{font-size:15px;color:var(--soft);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.kw{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:15px}
+.kw li{display:flex;gap:10px}
+.verdict{font-weight:600;padding:10px 14px;border-radius:12px;margin:0}
+.verdict.y{background:light-dark(#e3f6ee,#0f3326);color:var(--ok)}.verdict.n{background:light-dark(#fff0ec,#3a2030);color:var(--coral)}
+.sug{box-shadow:0 0 0 3px var(--card),0 0 0 6px currentColor}
+.yes.sug{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ok)}.no.sug{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--coral)}
+.big{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(40px,9vw,64px);line-height:1}
+</style>
+<main>
+  <section class="card" id="card" aria-live="polite"></section>
+
+<style>
+.cyc{margin-top:28px;display:grid;gap:10px}
+.cyc h2{font-size:22px}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue)}
+.meta{color:var(--soft);font-size:14px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.lf{display:grid;gap:14px}.lf label{display:grid;gap:6px;font-weight:600;font-size:15px}
+.lf input{font:16px Inter,system-ui,sans-serif;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:light-dark(#f7f8fd,#0f1230);color:var(--ink)}
+.lf input:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
+.note{color:var(--soft);font-size:13px;margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+  <section class="cyc">
+    <h2>Working through the deck</h2>
+    <div class="bar"><i id="barFill" style="width:0"></i></div>
+    <p class="meta" id="cycText"></p>
+    <div class="row">
+      <button class="ghost" id="missBtn">Practise ones I missed</button>
+      <button class="ghost" id="redoBtn">Redo this set</button>
+      <button class="ghost" id="resetBtn">Reset all progress</button>
+      <button class="ghost" id="who" hidden>Switch user</button>
+    </div>
+    <p class="meta" id="stat" aria-live="polite"></p>
+  </section>
+  <p class="note">Every day brings a new set of seven. The deck is shuffled, and every definition comes up once before any repeats, then it reshuffles. The order depends only on the date, so his phone and laptop show the same seven. Each person signs in with a name and PIN, and their scores and missed cards are saved online. If the server can't be reached, they're saved on the device instead. The wording follows what AQA mark schemes usually credit. AQA doesn't publish an official list, so check anything that differs from what his teacher says. The optional topic is left out.</p>
+</main>
+
+<script>
+{
+const Q=[
+["Particles","Specific charge","The <b>charge divided by the mass</b> of a particle (units C kg⁻¹)."],
+["Particles","Isotopes","Atoms with the <b>same number of protons</b> but <b>different numbers of neutrons</b>."],
+["Particles","Antiparticle","Has the <b>same rest mass</b> (rest energy) as its particle but <b>opposite charge</b> (and opposite baryon/lepton number and strangeness)."],
+["Particles","Photon","A <b>discrete packet (quantum) of electromagnetic energy</b>, with E = hf."],
+["Particles","Annihilation","A particle and its antiparticle meet and their <b>mass is converted into energy</b> as <b>two photons</b>."],
+["Particles","Pair production","A photon is converted into a <b>particle–antiparticle pair</b>. Its energy must be at least <b>twice the rest energy</b> of the particle."],
+["Particles","Hadron","A particle that <b>feels the strong nuclear force</b>. Baryons (3 quarks) and mesons (quark + antiquark) are hadrons."],
+["Particles","Lepton","A <b>fundamental particle</b> that is <b>not affected by the strong force</b> (e.g. electron, muon, neutrinos)."],
+["Quantum","Work function (φ)","The <b>minimum energy</b> needed for an electron to <b>escape from the surface</b> of a metal."],
+["Quantum","Threshold frequency","The <b>minimum frequency</b> of electromagnetic radiation that causes <b>photoelectric emission</b> from a metal surface."],
+["Quantum","Stopping potential","The <b>minimum potential difference</b> needed to stop the <b>most energetic photoelectrons</b> being emitted (photocurrent becomes zero)."],
+["Quantum","Electron volt","The <b>energy transferred</b> when an <b>electron moves through a pd of 1 V</b> (1.6 × 10⁻¹⁹ J)."],
+["Quantum","Ionisation","The <b>removal of one or more electrons</b> from an atom, leaving it as an ion."],
+["Quantum","Excitation","An electron <b>moves to a higher energy level</b> by absorbing <b>exactly the energy difference</b> between the levels."],
+["Quantum","Ground state","The <b>lowest energy level</b> (most stable state) of an atom."],
+["Quantum","de Broglie wavelength","The wavelength of a <b>moving particle</b>: <b>λ = h / mv</b> (Planck constant ÷ momentum)."],
+["Waves","Amplitude","The <b>maximum displacement</b> from the <b>equilibrium position</b>."],
+["Waves","Wavelength","The distance between <b>two adjacent points in phase</b> on a wave (e.g. crest to crest)."],
+["Waves","Frequency","The <b>number of complete oscillations per second</b> (passing a point), in Hz."],
+["Waves","Phase difference","How far <b>one point or wave lags behind another</b>, as a fraction of a cycle, in <b>radians or degrees</b>."],
+["Waves","Coherent sources","Sources with the <b>same frequency</b> and a <b>constant phase difference</b>."],
+["Waves","Path difference","The <b>difference in distance travelled</b> by two waves from their sources to a point."],
+["Waves","Principle of superposition","Where two waves meet, the <b>resultant displacement</b> equals the <b>vector sum of the individual displacements</b>."],
+["Waves","Stationary wave","Formed by <b>superposition of two progressive waves</b> of the <b>same frequency</b> (and amplitude) travelling in <b>opposite directions</b>. No net energy transfer."],
+["Waves","Node and antinode","Node: a point of <b>zero amplitude</b> on a stationary wave. Antinode: a point of <b>maximum amplitude</b>."],
+["Waves","Polarisation","The oscillations are <b>restricted to one plane</b> (that contains the direction of travel). Only <b>transverse</b> waves can be polarised."],
+["Waves","Transverse vs longitudinal","Transverse: oscillations <b>perpendicular</b> to the direction of energy transfer. Longitudinal: oscillations <b>parallel</b> to it."],
+["Waves","Refractive index","<b>n = c / c<sub>s</sub></b>: the speed of light in a vacuum divided by the speed of light in the material."],
+["Waves","Critical angle","The <b>angle of incidence</b> at which the <b>angle of refraction is 90°</b>. Above it, total internal reflection happens."],
+["Waves","Diffraction","The <b>spreading out of waves</b> as they pass <b>through a gap or round an obstacle</b>."],
+["Mechanics","Scalar vs vector","Scalar: <b>magnitude only</b>. Vector: <b>magnitude and direction</b>."],
+["Mechanics","Moment","<b>Force × perpendicular distance</b> from the pivot to the <b>line of action</b> of the force."],
+["Mechanics","Principle of moments","For a body in equilibrium, the <b>sum of clockwise moments = sum of anticlockwise moments</b> about <b>any point</b>."],
+["Mechanics","Couple","A pair of <b>equal and opposite</b> coplanar forces that <b>don't act along the same line</b>. Moment = one force × perpendicular distance between them."],
+["Mechanics","Centre of mass","The point at which the <b>whole mass</b> (weight) of an object can be taken to <b>act</b>."],
+["Mechanics","Newton's first law","An object stays <b>at rest or at constant velocity</b> unless acted on by a <b>resultant force</b>."],
+["Mechanics","Newton's second law","The resultant force is <b>proportional to the rate of change of momentum</b>: F = Δ(mv)/Δt."],
+["Mechanics","Newton's third law","If A exerts a force on B, B exerts an <b>equal and opposite force on A</b>, of the <b>same type</b>."],
+["Mechanics","Conservation of momentum","The <b>total momentum</b> of a system stays <b>constant</b> provided <b>no external forces</b> act."],
+["Mechanics","Impulse","The <b>change in momentum</b>: <b>force × time</b> (area under a force–time graph)."],
+["Mechanics","Elastic collision","A collision in which <b>total kinetic energy is conserved</b>."],
+["Mechanics","Work done","<b>Force × distance moved in the direction of the force</b>."],
+["Mechanics","Power","The <b>rate of doing work</b> (rate of energy transfer)."],
+["Mechanics","Terminal speed","Reached when <b>drag equals the driving force</b>, so the <b>resultant force is zero</b> and speed is constant."],
+["Materials","Density","<b>Mass per unit volume</b>."],
+["Materials","Hooke's law","Extension is <b>directly proportional to force</b>, up to the <b>limit of proportionality</b>."],
+["Materials","Elastic limit","The force beyond which a material <b>won't return to its original shape</b> when the force is removed (plastic deformation)."],
+["Materials","Tensile stress","<b>Force per unit cross-sectional area</b>."],
+["Materials","Tensile strain","<b>Extension ÷ original length</b> (no units)."],
+["Materials","Young modulus","<b>Tensile stress ÷ tensile strain</b> (within the limit of proportionality)."],
+["Materials","Breaking stress","The <b>maximum stress</b> a material can withstand <b>before it breaks</b> (ultimate tensile stress)."],
+["Materials","Elastic strain energy","Energy <b>stored in a stretched material</b>: the <b>area under the force–extension graph</b> (½FΔL)."],
+["Electricity","Current","The <b>rate of flow of charge</b>: I = ΔQ/Δt."],
+["Electricity","Potential difference","The <b>work done (energy transferred) per unit charge</b>."],
+["Electricity","Resistance","The <b>pd across a component ÷ current through it</b>: R = V/I."],
+["Electricity","Ohm's law","For an ohmic conductor, <b>current is directly proportional to pd</b> under <b>constant physical conditions</b> (e.g. temperature)."],
+["Electricity","Resistivity","<b>ρ = RA / L</b>: the resistance of a material scaled by cross-sectional area over length."],
+["Electricity","Superconductor","A material with <b>zero resistivity</b> below its <b>critical temperature</b>."],
+["Electricity","EMF","The <b>energy transferred into electrical energy per unit charge</b> passing through the source."],
+["Electricity","Internal resistance","The <b>resistance inside a power source</b>, which causes energy to be lost inside it ('lost volts')."],
+["Circular motion & SHM","Radian","The angle at the centre of a circle made by an <b>arc equal in length to the radius</b>."],
+["Circular motion & SHM","Angular speed","The <b>angle swept per unit time</b>: ω = θ/t (rad s⁻¹)."],
+["Circular motion & SHM","Simple harmonic motion","<b>Acceleration is proportional to displacement</b> and <b>always directed towards the equilibrium position</b>: a = −ω²x."],
+["Circular motion & SHM","Resonance","When the <b>driving frequency equals the natural frequency</b>, the <b>amplitude is a maximum</b> (maximum energy transfer)."],
+["Circular motion & SHM","Damping","The <b>loss of energy</b> from an oscillating system to the surroundings, which <b>reduces the amplitude</b>."],
+["Thermal","Specific heat capacity","The energy needed to raise the temperature of <b>1 kg</b> of a substance by <b>1 K</b>, <b>without a change of state</b>."],
+["Thermal","Specific latent heat","The energy needed to <b>change the state of 1 kg</b> of a substance <b>without a change in temperature</b>."],
+["Thermal","Internal energy","The <b>sum of the randomly distributed kinetic and potential energies</b> of the molecules in a system."],
+["Thermal","Absolute zero","The temperature (0 K) at which particles have the <b>minimum internal energy</b>."],
+["Thermal","Ideal gas assumptions","Molecules move <b>randomly</b>; collisions are <b>elastic</b>; molecules have <b>negligible volume</b> compared with the container; <b>no forces between them except during collisions</b>; collision time is <b>negligible</b> compared with the time between collisions."],
+["Thermal","Mole / Avogadro constant","A mole is the amount of substance containing <b>N<sub>A</sub> = 6.02 × 10²³</b> particles."],
+["Thermal","Boyle's law","For a <b>fixed mass</b> of gas at <b>constant temperature</b>, <b>pressure is inversely proportional to volume</b>."],
+["Gravitational fields","Newton's law of gravitation","The force between two point masses is <b>proportional to the product of their masses</b> and <b>inversely proportional to the square of their separation</b>."],
+["Gravitational fields","Gravitational field strength","The <b>force per unit mass</b> on a small test mass: g = F/m."],
+["Gravitational fields","Gravitational potential","The <b>work done per unit mass</b> in moving a small mass <b>from infinity</b> to that point (zero at infinity)."],
+["Gravitational fields","Escape velocity","The <b>minimum velocity</b> an object needs to <b>escape a gravitational field</b> from the surface, with no further energy input."],
+["Gravitational fields","Geostationary orbit","An orbit <b>above the equator</b> with a <b>24-hour period</b>, moving in the <b>same direction as Earth's rotation</b>, so it stays above the same point."],
+["Gravitational fields","Kepler's third law","For orbits, <b>T² is proportional to r³</b>."],
+["Electric fields","Coulomb's law","The force between two point charges is <b>proportional to the product of the charges</b> and <b>inversely proportional to the square of their separation</b>."],
+["Electric fields","Electric field strength","The <b>force per unit positive charge</b>: E = F/Q."],
+["Electric fields","Electric potential","The <b>work done per unit positive charge</b> in moving a small charge <b>from infinity</b> to that point (zero at infinity)."],
+["Electric fields","Equipotential","A surface where the <b>potential is the same</b> everywhere, so <b>no work is done</b> moving along it."],
+["Capacitors","Capacitance","The <b>charge stored per unit pd</b>: C = Q/V."],
+["Capacitors","Time constant","<b>RC</b>: the time for the charge (or pd or current) to fall to <b>1/e (about 37%)</b> of its starting value."],
+["Magnetic fields","Magnetic flux density (tesla)","The <b>force per unit current per unit length</b> on a conductor <b>perpendicular to the field</b>. 1 T gives 1 N on 1 m carrying 1 A."],
+["Magnetic fields","Magnetic flux (weber)","<b>Φ = BA</b>, where A is the area <b>perpendicular to B</b>."],
+["Magnetic fields","Flux linkage","<b>NΦ</b>: the number of turns × the flux through the coil."],
+["Magnetic fields","Faraday's law","The induced emf is <b>proportional to the rate of change of flux linkage</b>."],
+["Magnetic fields","Lenz's law","The induced current flows in the direction that <b>opposes the change that produces it</b>."],
+["Nuclear","Activity","The <b>number of nuclei decaying per second</b>, in becquerels (Bq)."],
+["Nuclear","Decay constant","The <b>probability that a nucleus decays per unit time</b>."],
+["Nuclear","Half-life","The <b>average time</b> for the <b>number of unstable nuclei</b> (or the activity) to <b>halve</b>."],
+["Nuclear","Binding energy","The energy needed to <b>separate a nucleus into its separate nucleons</b> (equal to mass defect × c²)."],
+["Nuclear","Mass defect","The <b>difference between the mass of a nucleus</b> and the <b>total mass of its separate nucleons</b>."],
+["Nuclear","Atomic mass unit","<b>1/12 of the mass</b> of a <b>carbon-12 atom</b>."],
+["Nuclear","Critical mass","The <b>minimum mass of fuel</b> needed to <b>sustain a chain reaction</b>."],
+["Nuclear","Moderator","<b>Slows down neutrons</b> through <b>elastic collisions</b> so that they can cause further fission."],
+["Nuclear","Control rods","<b>Absorb neutrons</b> to control the rate of fission."],
+["Nuclear","Fission","A <b>large nucleus splits</b> into two smaller nuclei (plus neutrons), <b>releasing energy</b>."],
+["Nuclear","Fusion","Two <b>light nuclei join</b> to form a heavier nucleus, <b>releasing energy</b>."]
+];
+const N=Q.length,PER=7,DAYS=Math.ceil(N/PER);
+const START=Date.UTC(2026,11,4);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function order(c){const r=rng(9157+c*7919),o=[...Q.keys()];for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+const dayIdx=Math.max(0,Math.round((today-START)/864e5));
+function setFor(d){const c=Math.floor(d/DAYS),k=d%DAYS,o=order(c),s=o.slice(k*PER,k*PER+PER);for(let i=0;s.length<PER;i++)if(!s.includes(o[i]))s.push(o[i]);return s}
+const keyFor=d=>String(START+d*864e5);
+const dayLabel=d=>d===dayIdx?'Today':d===dayIdx+1?'Tomorrow':new Date(START+d*864e5).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+let vd,cyc,dayIn,set,dKey;
+function view(d){vd=d;cyc=Math.floor(d/DAYS);dayIn=d%DAYS;set=setFor(d);dKey=keyFor(d)}
+view(dayIdx);
+function goDay(d){view(d);start('today');stats();window.scrollTo({top:0,behavior:'smooth'})}
+const res=ls.get('p7.res',{}),missed=new Set(ls.get('p7.missed',[]));
+const keyOf=i=>Q[i][1];
+let mode='today',list=set,pos=0,shown=false,score={},typed='';
+const $=id=>document.getElementById(id),card=$('card');
+function start(m){mode=m;pos=0;shown=false;score={};typed='';
+  list=m==='miss'?Q.map((q,i)=>i).filter(i=>missed.has(keyOf(i))):set;
+  if(m==='today'&&res[dKey]){score=res[dKey];pos=list.findIndex(i=>!(keyOf(i) in score));if(pos<0)pos=list.length}
+  render()}
+function pips(){$('pips').innerHTML=set.map((i,n)=>{const s=(res[dKey]||{})[keyOf(i)];const c=s===true?'y':s===false?'n':(mode==='today'&&n===pos?'on':'');return `<span class="pip ${c}">${s===true?'✓':s===false?'✗':n+1}</span>`}).join('')}
+function render(){
+  pips();
+  if(!list.length){card.innerHTML=`<span class="chip">Missed cards</span><h2 class="term">Nothing to practise</h2><p class="hint">Any card marked “Not yet” lands here until he gets it right.</p><div class="acts"><button class="pri" id="bk">Back to today</button></div>`;$('bk').onclick=()=>goDay(dayIdx);return}
+  if(pos>=list.length){
+    const got=list.filter(i=>score[keyOf(i)]).length;
+    const nl=dayLabel(vd+1),nlc=vd+1===dayIdx+1?"tomorrow's":nl+"'s";
+    card.innerHTML=`<span class="chip">${mode==='miss'?'Missed cards':dayLabel(vd)+(vd===dayIdx?"'s set done":' set done')}</span><div class="big">${got} / ${list.length}</div><p class="hint">${mode==='miss'?'Cards he got right have been taken off the missed list.':`Feeling keen? You can answer ${nlc} seven now. They'll show as done when that day comes.`}</p><div class="sum"><ul>${list.map(i=>`<li><span class="mk ${score[keyOf(i)]?'y':'n'}">${score[keyOf(i)]?'✓':'✗'}</span><span><b>${Q[i][1]}</b><br><span class="hint">${Q[i][2].replace(/<\/?b>/g,'')}</span></span></li>`).join('')}</ul></div><div class="acts">${mode==='miss'?'<button class="pri" id="bk">Back to today</button>':`<button class="pri" id="nx">Answer ${nlc} seven</button>${vd!==dayIdx?'<button class="ghost" id="bk">Back to today</button>':''}`}</div>`;
+    if($('nx'))$('nx').onclick=()=>goDay(vd+1);
+    if($('bk'))$('bk').onclick=()=>goDay(dayIdx);stats();return}
+  const i=list[pos],q=Q[i];
+  let body;
+  if(shown){
+    let chk='',sug=null;
+    if(typed.trim()){
+      const r=check(q[2],typed);sug=r.ok;
+      chk=`<p class="mine"><b>Your answer:</b> ${esc(typed)}</p><ul class="kw">${r.items.map(x=>`<li><span class="mk ${x.hit?'y':'n'}">${x.hit?'✓':'✗'}</span><span>${esc(x.p)}</span></li>`).join('')}</ul>`+
+        `<p class="verdict ${r.ok?'y':'n'}">${r.ok?`Looks like a “Got it”: ${r.hits} of ${r.items.length} key points found.`:`Probably “Not yet”: ${r.hits} of ${r.items.length} key points found. Check the ✗ ones.`}</p>`;
+    }
+    body=`<div class="ans">${q[2]}</div>${chk||'<p class="hint">Did his answer include the highlighted key words?</p>'}<div class="acts"><button class="yes${sug===true?' sug':''}" id="y">Got it</button><button class="no${sug===false?' sug':''}" id="n">Not yet</button></div>`;
+  }else body=`<label class="hint" for="ta">Type the definition (or say it out loud and leave this blank), then check.</label><textarea id="ta" autocomplete="off" spellcheck="true" placeholder="Your definition…"></textarea><div class="acts"><button class="pri" id="rv">Check answer</button></div>`;
+  card.innerHTML=`<span class="chip">${q[0]} · ${pos+1} of ${list.length}${mode==='miss'?' · missed':vd!==dayIdx?' · '+dayLabel(vd)+"'s set":''}</span><h2 class="term">${q[1]}</h2>`+body;
+  if(shown){$('y').onclick=()=>mark(true);$('n').onclick=()=>mark(false);(document.querySelector('.sug')||$('y')).focus()}
+  else{const ta=$('ta');ta.value=typed;$('rv').onclick=()=>{typed=ta.value;shown=true;render()};ta.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('rv').click()}}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const STOP=new Set('a an the of to in on at by for from is are be it its that this which with and or as its their they them into than then there per its when where so each any not no s'.split(' '));
+const SYN=[[/÷|\/|\bover\b/g,' divided '],[/∝/g,' proportional '],[/\bright[- ]angles?\b|\bnormal to\b|\b90 ?°/g,' perpendicular '],[/\bx\b|×/g,' times '],[/\bmultiplied by\b/g,' times '],[/\bone\b/g,' 1 '],[/\btwo\b|\btwice\b|\bdouble\b/g,' 2 '],[/\bkilograms?\b/g,' kg '],[/\bkelvin\b|°c|\bdegrees? celsius\b|\bdegrees?\b/g,' k '],[/\bminimum\b|\bleast\b|\blowest\b/g,' min '],[/\bmaximum\b|\bgreatest\b|\blargest\b|\bbiggest\b/g,' max '],[/\bsame\b|\bequal\b|\bidentical\b/g,' same '],[/\bopposite\b|\bopposes?\b|\bopposing\b/g,' oppos '],[/\benergy transferred\b|\bwork done\b/g,' energy '],[/\bvelocity\b/g,' speed '],[/\bconstant\b|\bfixed\b|\bunchanging\b/g,' const '],[/\bsquared?\b|²/g,' sq '],[/\bcubed?\b|³/g,' cube '],[/\bhalves\b|\bhalf\b|\bhalved\b/g,' halv '],[/\bseconds?\b/g,' time ']];
+function toks(s){s=' '+s.toLowerCase().replace(/<[^>]+>/g,' ')+' ';for(const[a,b]of SYN)s=s.replace(a,b);
+  return s.split(/[^\p{L}\p{N}.]+/u).map(w=>w.replace(/\.$/,'')).filter(w=>w&&!STOP.has(w)).map(w=>w.length>6?w.slice(0,6):w.replace(/(es|s)$/,'')||w)}
+function check(html,ans){
+  const ps=[...html.matchAll(/<b>(.*?)<\/b>/g)].map(m=>m[1].replace(/<[^>]+>/g,''));
+  const A=new Set(toks(ans));
+  const items=ps.map(p=>{const t=[...new Set(toks(p))];const m=t.filter(w=>A.has(w)||[...A].some(a=>a.length>3&&w.length>3&&(a.startsWith(w)||w.startsWith(a)))).length;return{p,hit:t.length?m/t.length>=0.6:true}});
+  const hits=items.filter(x=>x.hit).length;
+  return{items,hits,ok:hits/Math.max(1,items.length)>=0.75}}
+function mark(ok){const k=keyOf(list[pos]);score[k]=ok;
+  if(ok)missed.delete(k);else missed.add(k);
+  if(mode==='today')res[dKey]=score;
+  sync();
+  pos++;shown=false;typed='';render();stats()}
+function stats(){const seen=new Set();for(let d=cyc*DAYS;d<cyc*DAYS+DAYS;d++){const r=res[keyFor(d)];if(r)for(const k in r)seen.add(k)}
+  $('barFill').style.width=Math.min(100,seen.size/N*100)+'%';
+  $('cycText').textContent=`Round ${cyc+1}, set ${dayIn+1} of ${DAYS}: ${seen.size} of ${N} definitions answered this round. ${missed.size} on the missed list.`;
+  $('missBtn').textContent=`Practise ones I missed (${missed.size})`;
+  $('sub').textContent=(vd===dayIdx?now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):dayLabel(vd)+"'s set")+(online&&who?' · '+who.user:' · AQA A-level Physics');}
+$('missBtn').onclick=()=>{start('miss');stats()};
+$('redoBtn').onclick=()=>{delete res[dKey];sync();start('today');stats()};
+$('resetBtn').onclick=()=>{const b=$('resetBtn');if(b.dataset.arm){for(const k in res)delete res[k];missed.clear();sync();b.textContent='Progress cleared';delete b.dataset.arm;goDay(dayIdx)}else{b.dataset.arm=1;b.textContent='Tap again to confirm';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='Reset all progress'}},4000)}};
+const API='/api/physics';
+let who=ls.get('p7.who',null),online=false,saveT;
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Server error'),{status:r.status});return j}
+function fill(d){for(const k in res)delete res[k];Object.assign(res,d.res||{});missed.clear();(d.missed||[]).forEach(m=>missed.add(String(m)))}
+function status(t){$('stat').textContent=t}
+function sync(){
+  if(online&&who){clearTimeout(saveT);status('Saving…');saveT=setTimeout(()=>api({action:'save',...who,res,missed:[...missed]}).then(()=>status('Progress saved to '+who.user+'.')).catch(e=>status('Couldn\'t save just now. It will try again after the next answer.')),300)}
+  else{ls.set('p7.res',res);ls.set('p7.missed',[...missed])}}
+function loginView(msg){
+  $('pips').innerHTML='';$('cycText').textContent='';$('who').hidden=true;
+  card.innerHTML=`<span class="chip">Sign in</span><h2 class="term">Who's revising?</h2><p class="hint">Enter your name and a 4-digit PIN. A new name is set up automatically, so use the same PIN next time.</p><form id="lf" class="lf"><label>Name<input id="lu" autocomplete="username" maxlength="24" required></label><label>PIN<input id="lp" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>${msg?`<p class="verdict n">${esc(msg)}</p>`:''}<div class="acts"><button class="pri">Start</button></div></form>`;
+  $('lu').focus();
+  $('lf').onsubmit=async e=>{e.preventDefault();const u=$('lu').value.trim(),p=$('lp').value.trim();
+    try{const d=await api({action:'load',user:u,pin:p});who={user:d.user||u,pin:p};ls.set('p7.who',who);fill(d);online=true;go()}catch(err){loginView(err.message)}}}
+function go(){$('who').hidden=!online;view(dayIdx);start('today');stats();status(online?'Signed in as '+who.user+'. Progress is saved online.':'')}
+$('who').onclick=()=>{who=null;ls.set('p7.who',null);online=false;fill({});loginView()};
+async function boot(){
+  let backend=false;
+  try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:'{"action":"ping"}'});backend=r.status!==404&&(r.headers.get('content-type')||'').includes('json')}catch(e){}
+  if(!backend){fill({res:ls.get('p7.res',{}),missed:ls.get('p7.missed',[])});go();return}
+  if(!who)return loginView();
+  try{fill(await api({action:'load',...who}));online=true;go()}
+  catch(e){if(e.status===401||e.status===400){who=null;ls.set('p7.who',null);return loginView('Please sign in again.')}
+    fill({res:ls.get('p7.res',{}),missed:ls.get('p7.missed',[])});go();status('Couldn\'t reach the server, so progress is only being saved on this device for now.')}}
+boot();
+}
+</script>
+</body>
+</html>
