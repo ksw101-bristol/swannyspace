@@ -54,19 +54,34 @@ const UK_BBOX = "-8.7,49.8,1.9,60.9";
 const GROUND_TYPES = ["stadium", "pitch", "sports_centre", "track"];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const decode = (s) => { const d = document.createElement("textarea"); d.innerHTML = s ?? ""; return d.value; };
+
+// One request at a time, ~1.2s apart, retrying when Photon says "slow down"
+async function photon(q) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await sleep(attempt ? 4000 * attempt : 1200);
+    try {
+      const res = await fetch("https://photon.komoot.io/api/?limit=1&bbox=" + UK_BBOX + "&q=" + encodeURIComponent(q));
+      if (res.ok) return await res.json();
+    } catch (e) {}
+  }
+  throw new Error("rate limited");
+}
+
 async function geocode(t) {
+  t.venue = decode(t.venue); t.address = decode(t.address); t.city = decode(t.city);
   const queries = [[t.venue, t.city].filter(Boolean).join(", "), t.team + " football club"].filter(Boolean);
   for (const q of queries) {
     try {
-      const res = await fetch("https://photon.komoot.io/api/?limit=1&bbox=" + UK_BBOX + "&q=" + encodeURIComponent(q));
-      const f = (await res.json()).features?.[0];
+      const f = (await photon(q)).features?.[0];
       if (!f) continue;
       const [lng, lat] = f.geometry.coordinates, p = f.properties || {};
       t.lat = lat.toFixed(4); t.lng = lng.toFixed(4);
       t.osm_match = (p.name ?? "?") + " (" + (p.osm_value ?? "?") + (p.city ? ", " + p.city : "") + ")";
       t.confidence = GROUND_TYPES.includes(p.osm_value) && q === queries[0] ? "Auto" : "Check";
       return;
-    } catch (e) {}
+    } catch (e) { t.osm_match = "lookup failed (rate limited)"; t.lat = ""; t.lng = ""; t.confidence = "Missing"; return; }
   }
   t.lat = ""; t.lng = ""; t.osm_match = "no match"; t.confidence = "Missing";
 }
