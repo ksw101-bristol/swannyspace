@@ -61,6 +61,16 @@ details.u summary::-webkit-details-marker{display:none}
 .pri{background:var(--blue);color:#fff}
 .err{color:var(--coral);font-weight:600;margin:0}
 .soft{color:var(--soft);font-size:14px;margin:0}
+.bank{margin-top:28px;display:grid;gap:10px}.bh{display:grid;gap:6px;margin-bottom:4px}.bh h2{font-size:24px}
+.bt{display:flex;flex-wrap:wrap;gap:8px}.ghost{background:transparent;color:var(--blue);border:2px solid var(--line)}:root[data-theme=dark] .ghost{color:#c9cdff}
+details.tp{background:var(--card);border:1px solid var(--line);border-radius:14px}
+details.tp summary{cursor:pointer;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;font-weight:600;list-style:none}
+details.tp summary::-webkit-details-marker{display:none}
+details.tp summary::after{content:'+';font-weight:800;color:var(--blue)}details.tp[open] summary::after{content:'−'}
+details.tp summary em{font-style:normal;color:var(--soft);font-weight:400;margin-left:auto}
+details.tp dl{margin:0;padding:0 18px 16px;border-top:1px solid var(--line)}
+details.tp dt{font-weight:600;margin-top:14px}details.tp dd{margin:4px 0 0;color:var(--ink);font-size:15px}
+details.tp dd b{background:light-dark(#fff0ec,#3a2030);padding:0 3px;border-radius:4px;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--soft);align-items:center}
 .legend .d{width:16px;height:16px}
 </style>
@@ -81,12 +91,17 @@ const keyFor=d=>String(START+d*864e5),idxOf=k=>Math.round((Number(k)-START)/864e
 const ss={get(){try{return sessionStorage.getItem('p7.admin')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('p7.admin',v):sessionStorage.removeItem('p7.admin')}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id),main=$('main');
-let key=ss.get(),topicOf={},topics=[];
+let key=ss.get(),topicOf={},topics=[],QB=[];
 async function loadTopics(){try{const t=await (await fetch('/physics/index.html',{cache:'no-store'})).text();const m=t.match(/const Q=(\[[\s\S]*?\n\]);/);
-  const Q=new Function('return '+m[1])();Q.forEach(q=>{topicOf[q[1]]=q[0];if(!topics.includes(q[0]))topics.push(q[0])})}catch(e){}}
+  const Q=new Function('return '+m[1])();QB=Q;Q.forEach(q=>{topicOf[q[1]]=q[0];if(!topics.includes(q[0]))topics.push(q[0])})}catch(e){}}
 async function api(b){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Server error ('+r.status+')');return j}
 const when=ms=>{if(!ms)return'never';const d=new Date(ms),diff=(today-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5;
   const t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return diff<=0?'today, '+t:diff===1?'yesterday, '+t:d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+function bank(){if(!QB.length)return'';
+  const groups=topics.map(t=>[t,QB.filter(q=>q[0]===t)]);
+  return`<section class="bank"><div class="bh"><h2>Question bank</h2><p class="soft">All ${QB.length} definitions and the model answers the app checks against, by topic. Highlighted words are the key points.</p>
+  <div class="bt"><button class="ghost" id="openAll">Expand all</button><button class="ghost" id="closeAll">Collapse all</button></div></div>
+  ${groups.map(([t,qs])=>`<details class="tp"><summary><span>${esc(t)}</span><em>${qs.length}</em></summary><dl>${qs.map(q=>`<dt>${esc(q[1])}</dt><dd>${q[2]}</dd>`).join('')}</dl></details>`).join('')}</section>`}
 function login(msg){$('refresh').hidden=$('out').hidden=true;
   main.innerHTML=`<section class="panel"><form class="login" id="lf"><h2>Admin sign-in</h2><p class="soft">Enter the admin key you set as PHYSICS_ADMIN_KEY in Netlify.</p><input id="k" type="password" autocomplete="current-password" aria-label="Admin key" required>${msg?`<p class="err">${esc(msg)}</p>`:''}<button class="pri">Show progress</button></form></section>`;
   $('k').focus();$('lf').onsubmit=e=>{e.preventDefault();key=$('k').value;show()}}
@@ -118,7 +133,8 @@ async function show(){main.innerHTML='<section class="panel"><p class="soft">Loa
     const st=users.map(stat),doneToday=st.filter(s=>s.tn>=PER).length,act=st.filter(s=>s.tn>0).length;
     $('sub').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+` · set ${TI%DAYS+1} of ${DAYS} in round ${Math.floor(TI/DAYS)+1}`;
     main.innerHTML=`<div class="tot"><div><b>${users.length}</b><span>Users</span></div><div><b>${doneToday}</b><span>Finished today's set</span></div><div><b>${act}</b><span>Active today</span></div><div><b>${st.reduce((a,s)=>a+s.ans,0)}</b><span>Answers in total</span></div></div>
-    <div class="users">${users.length?users.map(card).join(''):'<section class="panel"><p class="soft">No one has signed in yet.</p></section>'}</div>`;
+    <div class="users">${users.length?users.map(card).join(''):'<section class="panel"><p class="soft">No one has signed in yet.</p></section>'}</div>${bank()}`;
+    if($('openAll')){$('openAll').onclick=()=>main.querySelectorAll('details.tp').forEach(d=>d.open=true);$('closeAll').onclick=()=>main.querySelectorAll('details.tp').forEach(d=>d.open=false)}
     main.querySelectorAll('.del').forEach(b=>b.onclick=async()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to delete for good';setTimeout(()=>{delete b.dataset.arm;b.textContent='Delete this user'},4000);return}
       b.disabled=true;try{await api({action:'admin-delete',key,user:b.dataset.u});show()}catch(e){b.textContent=e.message}});
   }catch(e){ss.set('');login(e.message)}}
