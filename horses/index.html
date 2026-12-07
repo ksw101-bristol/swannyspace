@@ -119,6 +119,13 @@ button{font:inherit;color:inherit}
 .cp.none .d{fill:var(--bg);stroke:var(--mute);stroke-width:1.5}
 .cp:hover .d,.cp:focus-visible .d{stroke:var(--ink)}
 .cp:focus{outline:none}
+#cmap{overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}#cmap.zoomed{touch-action:none;cursor:grab}#cmap.drag{cursor:grabbing}
+#cmap .lab{font-size:calc(22px / var(--k,1));stroke-width:calc(6px / var(--k,1))}
+#cmap use,#cmap circle{vector-effect:non-scaling-stroke}#clab{pointer-events:none}
+.zc{position:absolute;top:16px;right:16px;display:grid;gap:6px}
+.zc button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 22px/1 Barlow,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.zc button:disabled{opacity:.4;cursor:default}
+.zh{position:absolute;left:16px;bottom:14px;font-size:13px;color:var(--mute);background:var(--card);padding:3px 8px;border-radius:99px;pointer-events:none}
 .pick{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
 select{font:inherit;font-size:16px;min-height:44px;width:100%;max-width:380px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:18px}
 .mh{font:700 15px Barlow,sans-serif;color:var(--mute);padding:14px 4px 4px;border-bottom:1px solid var(--line)}
@@ -132,6 +139,8 @@ select{font:inherit;font-size:16px;min-height:44px;width:100%;max-width:380px;pa
         <use href="#iep"/><use href="#ukp"/>
         <g id="cpegs"></g><g id="clab"></g>
       </svg>
+      <div class="zc"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset zoom" style="font-size:15px">⤢</button></div>
+      <span class="zh" id="zh">Pinch, double-tap or use + to zoom</span>
     </div>
     <div class="key"><span style="--c:var(--jump)">Jumps</span><span style="--c:var(--ft)">Flat (turf)</span><span style="--c:var(--aw)">All-weather Flat</span><span class="both">Ringed: mixed, coloured by most common</span></div>
   </section>
@@ -231,14 +240,13 @@ const CF={};Object.keys(P).forEach(n=>CF[n]=[]);
 days.forEach((d,i)=>(FX[key(d)]||[]).forEach(it=>CF[it.n]&&CF[it.n].push({...it,i})));
 const names=Object.keys(P).sort();const bySlug=Object.fromEntries(names.map(n=>[slug(n),n]));
 const kind=n=>{const f=CF[n];if(!f.length)return'none';const c={};f.forEach(x=>{const v=TY[x.code].v;c[v]=(c[v]||0)+1});const ks=Object.keys(c).sort((a,b)=>c[b]-c[a]);return ks[0]+(ks.length>1?' mx':'')};
-document.getElementById('cpegs').innerHTML=names.map(n=>{const[x,y]=P[n];const k=kind(n);return`<g class="cp ${k}" data-n="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}, ${CF[n].length} fixtures"><title>${esc(n)}</title><circle class="hit" cx="${x}" cy="${y}" r="15"/><circle class="d" cx="${x}" cy="${y}" r="${k==='none'?4.5:7.5}"/></g>`}).join('');
+document.getElementById('cpegs').innerHTML=names.map(n=>{const[x,y]=P[n];const k=kind(n);return`<g class="cp ${k}" data-n="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}, ${CF[n].length} fixtures"><title>${esc(n)}</title><circle class="hit" cx="${x}" cy="${y}" r="15" data-r="15"/><circle class="d" cx="${x}" cy="${y}" r="${k==='none'?4.5:7.5}" data-r="${k==='none'?4.5:7.5}"/></g>`}).join('');
 const csel=document.getElementById('csel');
 csel.innerHTML=names.map(n=>`<option value="${slug(n)}">${esc(n)}${CF[n].length?` (${CF[n].length})`:''}</option>`).join('');
 let curCourse='',pending=null;
 function showCourse(n){
   curCourse=n;csel.value=slug(n);
-  const[x,y]=P[n];const w=n.length*11+4;const left=x+20+w>596;
-  document.getElementById('clab').innerHTML=`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text class="lab" x="${left?x-21:x+21}" y="${y+8}" text-anchor="${left?'end':'start'}">${esc(n)}</text>`;
+  drawLab();ensureVisible(n);
   const f=CF[n];document.getElementById('cTitle').textContent=n;
   const cnt=v=>f.filter(x=>TY[x.code].v===v).length;const e=f.filter(x=>x.eve).length;
   const nd=f.length?days[f[0].i]:null;
@@ -250,6 +258,40 @@ function showCourse(n){
   document.getElementById('clist').innerHTML=h||`<li class="empty">No fixtures listed here to the end of 2027.</li>`;
 }
 const cpegs=document.getElementById('cpegs');
+const cmap=document.getElementById('cmap');
+let zk=1;
+function drawLab(){if(!curCourse)return;const n=curCourse;const[x,y]=P[n];const k=zk;const w=(n.length*11+4)/k;const vb=VB;const left=x+20/k+w>vb.x+vb.w-4;
+  document.getElementById('clab').innerHTML=`<circle cx="${x}" cy="${y}" r="${15/k}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text class="lab" x="${left?x-21/k:x+21/k}" y="${y+8/k}" text-anchor="${left?'end':'start'}">${esc(n)}</text>`}
+const MW=600,MH=900,MINW=MW/10;const VB={x:0,y:0,w:MW,h:MH};
+function applyVB(){VB.w=Math.min(MW,Math.max(MINW,VB.w));VB.h=VB.w*MH/MW;VB.x=Math.max(0,Math.min(MW-VB.w,VB.x));VB.y=Math.max(0,Math.min(MH-VB.h,VB.y));
+  cmap.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);zk=MW/VB.w;cmap.style.setProperty('--k',zk);
+  for(const c of cpegs.querySelectorAll('circle'))c.setAttribute('r',c.dataset.r/zk);
+  cmap.classList.toggle('zoomed',zk>1.01);document.getElementById('zout').disabled=zk<=1.01;document.getElementById('zin').disabled=VB.w<=MINW+0.5;document.getElementById('zh').hidden=zk>1.01;drawLab()}
+function svgPt(cx,cy){const r=cmap.getBoundingClientRect();return[VB.x+(cx-r.left)/r.width*VB.w,VB.y+(cy-r.top)/r.height*VB.h]}
+function zoomAt(f,px,py){const nw=Math.min(MW,Math.max(MINW,VB.w/f));const s=nw/VB.w;VB.x=px-(px-VB.x)*s;VB.y=py-(py-VB.y)*s;VB.w=nw;applyVB()}
+function ensureVisible(n){const[x,y]=P[n];const m=VB.w*0.12;if(x<VB.x+m||x>VB.x+VB.w-m||y<VB.y+m||y>VB.y+VB.h-m){VB.x=x-VB.w/2;VB.y=y-VB.h/2;applyVB()}}
+const focusPt=()=>{if(curCourse){const[x,y]=P[curCourse];if(x>=VB.x&&x<=VB.x+VB.w&&y>=VB.y&&y<=VB.y+VB.h)return[x,y]}return[VB.x+VB.w/2,VB.y+VB.h/2]};
+document.getElementById('zin').onclick=()=>{const[x,y]=focusPt();VB.w=Math.max(MINW,VB.w/1.6);VB.h=VB.w*MH/MW;VB.x=x-VB.w/2;VB.y=y-VB.h/2;applyVB()};
+document.getElementById('zout').onclick=()=>zoomAt(1/1.6,VB.x+VB.w/2,VB.y+VB.h/2);
+document.getElementById('zreset').onclick=()=>{VB.x=0;VB.y=0;VB.w=MW;applyVB()};
+cmap.addEventListener('wheel',e=>{if(!e.ctrlKey&&zk<=1.01)return;e.preventDefault();const[px,py]=svgPt(e.clientX,e.clientY);zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002)),px,py)},{passive:false});
+cmap.addEventListener('dblclick',e=>{e.preventDefault();const[px,py]=svgPt(e.clientX,e.clientY);zoomAt(2,px,py)});
+const ptrs=new Map();let pinch=null,drag=null,moved=false,lastTap=0;
+cmap.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];const r=cmap.getBoundingClientRect();pinch={d:Math.hypot(a.x-b.x,a.y-b.y),w:VB.w,mid:svgPt((a.x+b.x)/2,(a.y+b.y)/2),r};drag=null}
+  else if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,vx:VB.x,vy:VB.y,id:e.pointerId}});
+cmap.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size>=2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(!d)return;const nw=Math.min(MW,Math.max(MINW,pinch.w*pinch.d/d));
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;const fx=(mx-pinch.r.left)/pinch.r.width,fy=(my-pinch.r.top)/pinch.r.height;
+    VB.w=nw;VB.h=nw*MH/MW;VB.x=pinch.mid[0]-fx*nw;VB.y=pinch.mid[1]-fy*VB.h;moved=true;applyVB();return}
+  if(drag&&zk>1.01){const r=cmap.getBoundingClientRect();const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!moved&&Math.hypot(dx,dy)<6)return;if(!moved){moved=true;cmap.classList.add('drag');try{cmap.setPointerCapture(drag.id)}catch(_){}}
+    VB.x=drag.vx-dx/r.width*VB.w;VB.y=drag.vy-dy/r.height*VB.h;applyVB()}});
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size){drag=null;cmap.classList.remove('drag')}};
+cmap.addEventListener('pointerup',e=>{const wasMoved=moved;endPtr(e);
+  if(e.pointerType==='touch'&&!wasMoved&&!e.target.closest('.cp')){const now=Date.now();if(now-lastTap<320){const[px,py]=svgPt(e.clientX,e.clientY);zoomAt(2,px,py);lastTap=0}else lastTap=now}});
+cmap.addEventListener('pointercancel',endPtr);
+cmap.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
 const jump=()=>{if(innerWidth<820)setTimeout(()=>document.getElementById('cTitle').scrollIntoView({behavior:'smooth',block:'start'}),60)};
 cpegs.addEventListener('click',e=>{const g=e.target.closest('.cp');if(g){location.hash='course-'+slug(g.dataset.n);jump()}});
 cpegs.addEventListener('keydown',e=>{const g=e.target.closest('.cp');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='course-'+slug(g.dataset.n)}});
