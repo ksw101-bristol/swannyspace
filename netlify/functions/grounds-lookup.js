@@ -57,31 +57,48 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const decode = (s) => { const d = document.createElement("textarea"); d.innerHTML = s ?? ""; return d.value; };
 
-// One request at a time, ~1.2s apart, retrying when Photon says "slow down"
-async function photon(q) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await sleep(attempt ? 4000 * attempt : 1200);
-    try {
-      const res = await fetch("https://photon.komoot.io/api/?limit=1&bbox=" + UK_BBOX + "&q=" + encodeURIComponent(q));
-      if (res.ok) return await res.json();
-    } catch (e) {}
+// Two free OpenStreetMap search services. Nominatim allows 1 request a second;
+// Photon is the fallback. Each returns {lat, lng, name, kind, place} or null.
+const SERVICES = [
+  async (q) => {
+    const res = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=gb&q=" + encodeURIComponent(q));
+    if (!res.ok) throw new Error("busy");
+    const h = (await res.json())[0];
+    return h ? { lat: +h.lat, lng: +h.lon, name: h.name || "?", kind: h.type, place: (h.display_name || "").split(",").slice(1, 3).join(",").trim() } : null;
+  },
+  async (q) => {
+    const res = await fetch("https://photon.komoot.io/api/?limit=1&bbox=" + UK_BBOX + "&q=" + encodeURIComponent(q));
+    if (!res.ok) throw new Error("busy");
+    const f = (await res.json()).features?.[0];
+    if (!f) return null;
+    const p = f.properties || {};
+    return { lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], name: p.name || "?", kind: p.osm_value, place: p.city || "" };
+  },
+];
+
+// Try each service, 1.5s apart, with a longer wait and second go if both are busy
+async function search(q) {
+  for (let round = 0; round < 2; round++) {
+    for (const svc of SERVICES) {
+      await sleep(round ? 8000 : 1500);
+      try { return { hit: await svc(q) }; } catch (e) {}
+    }
   }
-  throw new Error("rate limited");
+  return { failed: true };
 }
 
 async function geocode(t) {
   t.venue = decode(t.venue); t.address = decode(t.address); t.city = decode(t.city);
   const queries = [[t.venue, t.city].filter(Boolean).join(", "), t.team + " football club"].filter(Boolean);
   for (const q of queries) {
-    try {
-      const f = (await photon(q)).features?.[0];
-      if (!f) continue;
-      const [lng, lat] = f.geometry.coordinates, p = f.properties || {};
-      t.lat = lat.toFixed(4); t.lng = lng.toFixed(4);
-      t.osm_match = (p.name ?? "?") + " (" + (p.osm_value ?? "?") + (p.city ? ", " + p.city : "") + ")";
-      t.confidence = GROUND_TYPES.includes(p.osm_value) && q === queries[0] ? "Auto" : "Check";
-      return;
-    } catch (e) { t.osm_match = "lookup failed (rate limited)"; t.lat = ""; t.lng = ""; t.confidence = "Missing"; return; }
+    const r = await search(q);
+    if (r.failed) { t.lat = ""; t.lng = ""; t.osm_match = "lookup failed (services busy)"; t.confidence = "Missing"; return; }
+    if (!r.hit) continue;
+    const h = r.hit;
+    t.lat = h.lat.toFixed(4); t.lng = h.lng.toFixed(4);
+    t.osm_match = h.name + " (" + (h.kind || "?") + (h.place ? ", " + h.place : "") + ")";
+    t.confidence = GROUND_TYPES.includes(h.kind) && q === queries[0] ? "Auto" : "Check";
+    return;
   }
   t.lat = ""; t.lng = ""; t.osm_match = "no match"; t.confidence = "Missing";
 }
@@ -94,22 +111,33 @@ function render() {
     "</td><td><small>" + esc(t.osm_match) + "</small></td><td>" + (t.confidence ?? "") + "</td></tr>").join("");
 }
 
-(async () => {
+const cols = ["league_id","team_id","team","venue_id","venue","address","city","lat","lng","osm_match","confidence"];
+const cell = (v) => { const s = String(v ?? ""); return /[",\\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const copyBtn = document.getElementById("copy");
+const retryBtn = document.createElement("button");
+retryBtn.textContent = "Retry missing";
+retryBtn.style.marginLeft = "8px";
+retryBtn.hidden = true;
+copyBtn.after(retryBtn);
+
+async function run(list) {
+  copyBtn.disabled = true; retryBtn.hidden = true;
   render();
-  for (let i = 0; i < teams.length; i++) {
-    await geocode(teams[i]);
-    document.getElementById("status").textContent = "Looked up " + (i + 1) + " of " + teams.length + "…";
+  for (let i = 0; i < list.length; i++) {
+    await geocode(list[i]);
+    document.getElementById("status").textContent = "Looked up " + (i + 1) + " of " + list.length + "…";
     render();
   }
   const flagged = teams.filter((t) => t.confidence !== "Auto").length;
-  document.getElementById("status").textContent = "Done. " + flagged + " need a manual check.";
-  const cols = ["league_id","team_id","team","venue_id","venue","address","city","lat","lng","osm_match","confidence"];
-  const cell = (v) => { const s = String(v ?? ""); return /[",\\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const missing = teams.filter((t) => t.confidence === "Missing").length;
+  document.getElementById("status").textContent = "Done. " + flagged + " need a manual check" + (missing ? " (" + missing + " missing)." : ".");
   const csv = [cols.join(","), ...teams.map((t) => cols.map((c) => cell(t[c])).join(","))].join("\\n");
-  const btn = document.getElementById("copy");
-  btn.disabled = false;
-  btn.onclick = () => navigator.clipboard.writeText(csv).then(() => (btn.textContent = "Copied ✓"));
-})();
+  copyBtn.disabled = false; copyBtn.textContent = "Copy CSV";
+  copyBtn.onclick = () => navigator.clipboard.writeText(csv).then(() => (copyBtn.textContent = "Copied ✓"));
+  retryBtn.hidden = !missing;
+}
+retryBtn.onclick = () => run(teams.filter((t) => t.confidence === "Missing"));
+run(teams);
 `;
 
 function esc(s) {
