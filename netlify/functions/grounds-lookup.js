@@ -1,19 +1,17 @@
 // netlify/functions/grounds-lookup.js
-// Pulls every club + home venue for one API-Football league, then geocodes each venue
-// with Photon (OpenStreetMap). Open on your phone, one league at a time:
+// Pulls every club + home venue for one API-Football league (one API call, fast),
+// then YOUR BROWSER geocodes each venue with Photon (OpenStreetMap), so the
+// function never runs long enough to time out.
 //   /.netlify/functions/grounds-lookup?league=50
-// Uses ONE API-Football call per page load.
 
 const KEY_ENV = "API_FOOTBALL_KEY"; // same env var as england-leagues.js
 const SEASON = 2026;
-const UK_BBOX = "-8.7,49.8,1.9,60.9"; // keep matches inside the UK
 
 const LEAGUES = {
   39: "Premier League", 40: "Championship", 41: "League One", 42: "League Two",
   43: "National League", 50: "National League North", 51: "National League South",
   58: "Isthmian Premier", 59: "Northern Premier", 931: "Southern Premier Central", 60: "Southern Premier South",
 };
-const GROUND_TYPES = ["stadium", "pitch", "sports_centre", "track"];
 
 export default async (req) => {
   const league = Number(new URL(req.url).searchParams.get("league"));
@@ -34,62 +32,71 @@ export default async (req) => {
     return page(`<pre>${esc(JSON.stringify(data.errors, null, 2))}</pre>`);
 
   const teams = (data.response || []).map(({ team, venue }) => ({
-    team_id: team.id, team: team.name,
+    league_id: league, team_id: team.id, team: team.name,
     venue_id: venue?.id ?? "", venue: venue?.name ?? "", address: venue?.address ?? "", city: venue?.city ?? "",
   }));
   if (!teams.length) return page(`<p>No teams returned for league ${league}, season ${SEASON}.</p>`);
 
-  // Geocode 6 at a time to stay polite to Photon
-  for (let i = 0; i < teams.length; i += 6) {
-    await Promise.all(teams.slice(i, i + 6).map(geocode));
-  }
-
-  const cols = ["league_id", "team_id", "team", "venue_id", "venue", "address", "city", "lat", "lng", "osm_match", "confidence"];
-  const rows = teams.map((t) => ({ league_id: league, ...t }));
-  const csv = [cols.join(","), ...rows.map((t) => cols.map((c) => csvCell(t[c])).join(","))].join("\n");
-  const flagged = rows.filter((t) => t.confidence !== "Auto").length;
-
   return page(`
-    <h1>${LEAGUES[league]} – ${rows.length} clubs</h1>
-    <p>${flagged} need a manual check.</p>
-    <button onclick="navigator.clipboard.writeText(document.getElementById('csv').value).then(()=>this.textContent='Copied ✓')">Copy CSV</button>
-    <textarea id="csv" hidden>${esc(csv)}</textarea>
-    <table><tr><th>Club</th><th>Venue</th><th>Lat, Lng</th><th>OSM match</th><th></th></tr>
-    ${rows.map((t) => `<tr class="${t.confidence === "Auto" ? "" : "flag"}">
-      <td>${esc(t.team)}</td><td>${esc(t.venue)}<br><small>${esc(t.city)}</small></td>
-      <td>${t.lat ? `<a href="https://www.google.com/maps?q=${t.lat},${t.lng}">${t.lat}, ${t.lng}</a>` : "—"}</td>
-      <td><small>${esc(t.osm_match)}</small></td><td>${t.confidence}</td></tr>`).join("")}
-    </table>`);
+    <h1>${LEAGUES[league]} – ${teams.length} clubs</h1>
+    <p id="status">Looking up grounds…</p>
+    <button id="copy" disabled>Copy CSV</button>
+    <table><thead><tr><th>Club</th><th>Venue</th><th>Lat, Lng</th><th>OSM match</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <script>
+      const teams = ${JSON.stringify(teams).replace(/</g, "\\u003c")};
+      ${CLIENT_JS}
+    </script>`);
 };
 
+// Runs in the browser
+const CLIENT_JS = `
+const UK_BBOX = "-8.7,49.8,1.9,60.9";
+const GROUND_TYPES = ["stadium", "pitch", "sports_centre", "track"];
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
 async function geocode(t) {
-  const queries = [
-    [t.venue, t.city].filter(Boolean).join(", "),
-    `${t.team} football club`,
-  ].filter(Boolean);
+  const queries = [[t.venue, t.city].filter(Boolean).join(", "), t.team + " football club"].filter(Boolean);
   for (const q of queries) {
     try {
-      const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&bbox=${UK_BBOX}`, {
-        headers: { "User-Agent": "swannyspace-grounds-lookup/1.0" },
-      });
+      const res = await fetch("https://photon.komoot.io/api/?limit=1&bbox=" + UK_BBOX + "&q=" + encodeURIComponent(q));
       const f = (await res.json()).features?.[0];
       if (!f) continue;
-      const [lng, lat] = f.geometry.coordinates;
-      const p = f.properties || {};
-      t.lat = lat.toFixed(4);
-      t.lng = lng.toFixed(4);
-      t.osm_match = `${p.name ?? "?"} (${p.osm_value ?? "?"}${p.city ? ", " + p.city : ""})`;
+      const [lng, lat] = f.geometry.coordinates, p = f.properties || {};
+      t.lat = lat.toFixed(4); t.lng = lng.toFixed(4);
+      t.osm_match = (p.name ?? "?") + " (" + (p.osm_value ?? "?") + (p.city ? ", " + p.city : "") + ")";
       t.confidence = GROUND_TYPES.includes(p.osm_value) && q === queries[0] ? "Auto" : "Check";
       return;
-    } catch { /* try next query */ }
+    } catch (e) {}
   }
   t.lat = ""; t.lng = ""; t.osm_match = "no match"; t.confidence = "Missing";
 }
 
-function csvCell(v) {
-  const s = String(v ?? "");
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+function render() {
+  document.getElementById("rows").innerHTML = teams.map((t) =>
+    '<tr class="' + (t.confidence === "Auto" || !t.confidence ? "" : "flag") + '"><td>' + esc(t.team) +
+    "</td><td>" + esc(t.venue) + "<br><small>" + esc(t.city) + "</small></td><td>" +
+    (t.lat ? '<a href="https://www.google.com/maps?q=' + t.lat + "," + t.lng + '">' + t.lat + ", " + t.lng + "</a>" : (t.confidence ? "—" : "…")) +
+    "</td><td><small>" + esc(t.osm_match) + "</small></td><td>" + (t.confidence ?? "") + "</td></tr>").join("");
 }
+
+(async () => {
+  render();
+  for (let i = 0; i < teams.length; i++) {
+    await geocode(teams[i]);
+    document.getElementById("status").textContent = "Looked up " + (i + 1) + " of " + teams.length + "…";
+    render();
+  }
+  const flagged = teams.filter((t) => t.confidence !== "Auto").length;
+  document.getElementById("status").textContent = "Done. " + flagged + " need a manual check.";
+  const cols = ["league_id","team_id","team","venue_id","venue","address","city","lat","lng","osm_match","confidence"];
+  const cell = (v) => { const s = String(v ?? ""); return /[",\\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = [cols.join(","), ...teams.map((t) => cols.map((c) => cell(t[c])).join(","))].join("\\n");
+  const btn = document.getElementById("copy");
+  btn.disabled = false;
+  btn.onclick = () => navigator.clipboard.writeText(csv).then(() => (btn.textContent = "Copied ✓"));
+})();
+`;
+
 function esc(s) {
   return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
