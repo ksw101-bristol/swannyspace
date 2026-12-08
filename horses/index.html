@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UK Racing Fixtures Map</title>
-<meta name="claude:search" content="An interactive map of British racecourses with a scrolling date strip. Pick a day and the courses racing that day light up on the map, coloured by jumps, turf Flat or all-weather Flat, with first-race times and a list of meetings below. A second view lets you pick any course on the map to list its upcoming fixtures. Like a racing fixture calendar or racecourse finder.">
+<meta name="claude:search" content="An interactive map of British racecourses with a scrolling date strip. Pick a day and the courses racing that day light up on the map, coloured by jumps, turf Flat or all-weather Flat, with first-race times and a list of meetings below. A second view lets you pick any course on the map to list its upcoming fixtures, and a third is a checklist of every racecourse to tick off the ones you have visited. Like a racing fixture calendar or racecourse finder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +48,7 @@ button{font:inherit;color:inherit}
 <header class="top">
   <h1>Where’s the racing?</h1>
   <p class="sub" id="sub">Every British fixture from today to the end of 2027.</p>
-  <nav class="tabs" aria-label="Views"><a href="#dates" id="tDate">By date</a><a href="#courses" id="tCourse">By course</a><select id="msel" class="msel" aria-label="Jump to month"></select></nav>
+  <nav class="tabs" aria-label="Views"><a href="#dates" id="tDate">By date</a><a href="#courses" id="tCourse">By course</a><a href="#visited" id="tMine">My courses</a><select id="msel" class="msel" aria-label="Jump to month"></select></nav>
   <div class="roller" id="dateBar">
     <button class="nav" id="prev" aria-label="Previous day">‹</button>
     <div class="strip" id="strip" role="group" aria-label="Choose a date"></div>
@@ -90,6 +90,12 @@ button{font:inherit;color:inherit}
 
 <style>
 .day .big{font-size:clamp(32px,4.5vw,44px)}
+.hide{display:inline-flex;gap:10px;align-items:center;min-height:44px;margin:0 0 10px;cursor:pointer;font-size:15px;font-weight:500}
+.hide input{appearance:none;-webkit-appearance:none;width:24px;height:24px;flex:none;border:2px solid var(--mute);border-radius:6px;margin:0;display:grid;place-items:center;cursor:pointer;background:var(--card)}
+.hide input:checked{background:var(--ink);border-color:var(--ink)}
+.hide input:checked::after{content:"";width:6px;height:12px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
+.hide small{color:var(--mute);font-size:14px}
+.cp.gone{display:none}
 .sum{color:var(--mute);margin:6px 0 16px}
 .list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .list li{border-bottom:1px solid var(--line)}
@@ -105,6 +111,7 @@ button{font:inherit;color:inherit}
 .note a{color:inherit}
 </style>
   <section class="day" aria-live="polite">
+    <label class="hide"><input type="checkbox" class="hideGot"> Hide courses I’ve been to <small class="hideN"></small></label>
     <h2 class="big" id="dTitle"></h2>
     <p class="sum" id="dSum"></p>
     <ul class="list" id="list"></ul>
@@ -145,12 +152,68 @@ select{font:inherit;font-size:16px;min-height:44px;width:100%;max-width:380px;pa
     <div class="key"><span style="--c:var(--jump)">Jumps</span><span style="--c:var(--ft)">Flat (turf)</span><span style="--c:var(--aw)">All-weather Flat</span><span class="both">Ringed: mixed, coloured by most common</span></div>
   </section>
   <section class="day" aria-live="polite">
+    <label class="hide"><input type="checkbox" class="hideGot"> Hide courses I’ve been to <small class="hideN"></small></label>
     <label class="pick" for="csel">Course</label>
     <select id="csel"></select>
     <h2 class="big" id="cTitle"></h2>
     <p class="sum" id="cSum"></p>
     <ul class="list" id="clist"></ul>
     <p class="note">Tap a fixture to see everything else racing that day. Data from the BHA fixtures feed, pulled 7 Dec 2026, so check the <a href="https://www.britishhorseracing.com/racing/fixtures/upcoming/">BHA fixtures page</a> for abandonments.</p>
+  </section>
+</main>
+
+<style>
+.prog{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.prog .big{font-size:clamp(40px,6vw,56px)}
+.prog span{color:var(--mute)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 18px}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .4s ease}
+.filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center}
+.filt button{min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filt .sp{flex:1}
+.filt .lnk{border:0;background:none;color:var(--mute);font-weight:500;text-decoration:underline;padding:8px 6px}
+.key .tip::before{display:none}
+.vl{list-style:none;margin:0;padding:0}
+.vl .rg{font:700 15px Barlow,sans-serif;color:var(--mute);padding:16px 4px 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.vl li.c{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:4px}
+.vl label{display:flex;gap:12px;align-items:center;min-height:52px;cursor:pointer;grid-column:1/3}
+.vl input{appearance:none;-webkit-appearance:none;width:26px;height:26px;flex:none;border:2px solid var(--mute);border-radius:7px;margin:0;display:grid;place-items:center;cursor:pointer;background:var(--card)}
+.vl input:checked{background:var(--ink);border-color:var(--ink)}
+.vl input:checked::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
+.vl .nm{font-weight:600;font-size:17px}.vl .nx{display:block;font-size:14px;color:var(--mute)}
+.vl a{font-size:14px;color:var(--mute);white-space:nowrap;padding:10px 4px;text-decoration:none}
+.vl a:hover{color:var(--ink)}
+#vmap{display:block;width:100%;height:auto;max-height:82vh;margin:0 auto}@media(max-width:820px){#vmap{max-height:55vh}}
+.vp{cursor:pointer}.vp .hit{fill:transparent}
+.vp .d{fill:var(--card);stroke:var(--mute);stroke-width:1.5}
+.vp.got .d{fill:var(--ink);stroke:var(--card);stroke-width:2.5;r:9}
+.vp:hover .d{stroke:var(--ink)}
+.confirm{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card)}
+.confirm.on{display:flex}
+.confirm button{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.confirm .yes{background:var(--aw);color:#fff;border-color:var(--aw)}
+</style>
+<main class="main" id="vMine" hidden>
+  <section aria-label="Map of courses visited">
+    <div class="mapwrap">
+      <svg id="vmap" viewBox="0 0 600 900" role="img" aria-label="Map of courses; ticked courses are filled in">
+        <use href="#iep"/><use href="#ukp"/><g id="vpegs"></g>
+      </svg>
+    </div>
+    <div class="key"><span style="--c:var(--ink)">Been there</span><span class="nr" style="--c:var(--bg)">Still to go</span><span class="tip">Tap a dot to tick it</span></div>
+  </section>
+  <section class="day">
+    <div class="prog"><span class="big" id="vCount">0 / 59</span><span id="vPct">courses visited</span></div>
+    <div class="bar" aria-hidden="true"><i id="vBar" style="width:0"></i></div>
+    <div class="filt" role="group" aria-label="Show">
+      <button data-f="all" aria-pressed="true">All</button><button data-f="got" aria-pressed="false">Been</button><button data-f="todo" aria-pressed="false">Still to go</button>
+      <span class="sp"></span><button class="lnk" id="vCopy">Copy my list</button><button class="lnk" id="vClear">Clear all</button>
+    </div>
+    <div class="confirm" id="vConfirm"><span>Untick every course?</span><button class="yes" id="vYes">Clear all</button><button id="vNo">Cancel</button></div>
+    <p class="sum" id="vMsg" aria-live="polite" style="margin:0;min-height:1.5em"></p>
+    <ul class="vl" id="vlist"></ul>
+    <p class="note">Your ticks are saved in this browser on this device only, so they won’t appear on another phone or computer.</p>
   </section>
 </main>
 
@@ -178,15 +241,21 @@ const strip=document.getElementById('strip');
 let html='',lastM=-1;const monthStart=[];
 days.forEach((d,i)=>{
   if(d.getMonth()!==lastM){lastM=d.getMonth();monthStart.push(i);html+=`<span class="mo" aria-hidden="true">${MO[lastM]} ${d.getFullYear()}</span>`}
-  const n=(FX[key(d)]||[]).length;
-  html+=`<button class="chip${n?'':' none'}" data-i="${i}" aria-pressed="false" aria-label="${LWD[d.getDay()]} ${d.getDate()} ${LMO[d.getMonth()]}, ${n} meetings"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><i>${n?n+' on':'none'}</i></button>`;
+  html+=`<button class="chip" data-i="${i}" aria-pressed="false"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><i></i></button>`;
 });
 strip.innerHTML=html;
 const chips=[...strip.querySelectorAll('.chip')];
+function chipCounts(){for(const c of chips){const d=days[+c.dataset.i];const n=vis(FX[key(d)]||[]).length;c.classList.toggle('none',!n);c.querySelector('i').textContent=n?n+' on':'none';c.setAttribute('aria-label',`${LWD[d.getDay()]} ${d.getDate()} ${LMO[d.getMonth()]}, ${n} meetings`)}}
 const msel=document.getElementById('msel');
 msel.innerHTML=monthStart.map(i=>`<option value="${i}">${LMO[days[i].getMonth()]} ${days[i].getFullYear()}</option>`).join('');
 
 const P=G.pts;
+const SKEY='racing-courses-visited-v1';let got=new Set();
+try{const s=JSON.parse(localStorage.getItem(SKEY)||'[]');if(Array.isArray(s))s.forEach(n=>{if(P[n])got.add(n)})}catch(_){}
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify([...got]))}catch(_){}};
+const HKEY='racing-hide-visited-v1';let hideGot=false;try{hideGot=localStorage.getItem(HKEY)==='1'}catch(_){}
+const vis=items=>hideGot?items.filter(x=>!got.has(x.n)):items;
+chipCounts();
 document.getElementById('pegs').innerHTML=Object.entries(P).map(([n,[x,y]])=>`<circle class="peg" cx="${x}" cy="${y}" r="3.5"><title>${esc(n)}</title></circle>`).join('');
 
 const live=document.getElementById('live'),list=document.getElementById('list');
@@ -208,18 +277,18 @@ function place(items){
 }
 function show(i,scroll){
   cur=Math.max(0,Math.min(days.length-1,i));
-  const d=days[cur],items=FX[key(d)]||[];
+  const d=days[cur],all=FX[key(d)]||[],items=vis(all);
   chips.forEach((c,j)=>c.setAttribute('aria-pressed',j===cur));
   let mi=0;monthStart.forEach((s,k)=>{if(s<=cur)mi=k});msel.value=monthStart[mi];
   if(scroll)chips[cur].scrollIntoView({inline:'center',block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===days.length-1;
   document.getElementById('dTitle').textContent=`${LWD[d.getDay()]} ${d.getDate()} ${LMO[d.getMonth()]} ${d.getFullYear()}`;
   const cnt=v=>items.filter(x=>TY[x.code].v===v).length;const e=items.filter(x=>x.eve).length;
-  document.getElementById('dSum').textContent=items.length?`${items.length} meeting${items.length>1?'s':''}: ${[[cnt('jump'),'jump'],[cnt('ft'),'turf Flat'],[cnt('aw'),'all-weather Flat'],[e,'evening']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')}.`:'';
+  document.getElementById('dSum').textContent=items.length?`${items.length} meeting${items.length>1?'s':''}${all.length>items.length?` (${all.length-items.length} hidden)`:''}: ${[[cnt('jump'),'jump'],[cnt('ft'),'turf Flat'],[cnt('aw'),'all-weather Flat'],[e,'evening']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')}.`:'';
   const sorted=[...items].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
   const pl=place(sorted.filter(x=>P[x.n]));
   live.innerHTML=pl.map(p=>`<g class="on ${TY[p.code].v}" data-n="${esc(p.n)}"><circle class="ring" cx="${p.x}" cy="${p.y}" r="14"/><circle cx="${p.x}" cy="${p.y}" r="8"/><text class="lab" x="${p.lx}" y="${p.ly}" text-anchor="${p.an}">${esc(p.n)}</text></g>`).join('');
-  list.innerHTML=items.length?sorted.map(it=>`<li><button data-n="${esc(it.n)}"><span class="dot" style="background:var(--${TY[it.code].v})"></span><span><span class="nm">${esc(it.n)}</span><span class="ty">${TY[it.code].l}${extra(it)} · all fixtures ›</span></span><span class="tag ${it.eve?'E':''}">${when(it)}</span></button></li>`).join(''):`<li class="empty">No racing in Britain this day.</li>`;
+  list.innerHTML=items.length?sorted.map(it=>`<li><button data-n="${esc(it.n)}"><span class="dot" style="background:var(--${TY[it.code].v})"></span><span><span class="nm">${esc(it.n)}</span><span class="ty">${TY[it.code].l}${extra(it)} · all fixtures ›</span></span><span class="tag ${it.eve?'E':''}">${when(it)}</span></button></li>`).join(''):`<li class="empty">${all.length?`No racing at courses you haven’t been to. ${all.length} meeting${all.length>1?"s are":" is"} hidden.`:"No racing in Britain this day."}</li>`;
 }
 function hl(n){for(const g of live.querySelectorAll('g'))g.classList.toggle('hl',g.dataset.n===n)}
 list.addEventListener('pointerover',e=>{const b=e.target.closest('button');hl(b?b.dataset.n:'')});
@@ -242,10 +311,10 @@ const names=Object.keys(P).sort();const bySlug=Object.fromEntries(names.map(n=>[
 const kind=n=>{const f=CF[n];if(!f.length)return'none';const c={};f.forEach(x=>{const v=TY[x.code].v;c[v]=(c[v]||0)+1});const ks=Object.keys(c).sort((a,b)=>c[b]-c[a]);return ks[0]+(ks.length>1?' mx':'')};
 document.getElementById('cpegs').innerHTML=names.map(n=>{const[x,y]=P[n];const k=kind(n);return`<g class="cp ${k}" data-n="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}, ${CF[n].length} fixtures"><title>${esc(n)}</title><circle class="hit" cx="${x}" cy="${y}" r="15" data-r="15"/><circle class="d" cx="${x}" cy="${y}" r="${k==='none'?4.5:7.5}" data-r="${k==='none'?4.5:7.5}"/></g>`}).join('');
 const csel=document.getElementById('csel');
-csel.innerHTML=names.map(n=>`<option value="${slug(n)}">${esc(n)}${CF[n].length?` (${CF[n].length})`:''}</option>`).join('');
-let curCourse='',pending=null;
+function fillSel(){csel.innerHTML=names.filter(n=>!hideGot||!got.has(n)||n===curCourse).map(n=>`<option value="${slug(n)}">${esc(n)}${CF[n].length?` (${CF[n].length})`:''}${got.has(n)?' ✓':''}</option>`).join('');if(curCourse)csel.value=slug(curCourse)}
+let curCourse='',pending=null;fillSel();
 function showCourse(n){
-  curCourse=n;csel.value=slug(n);
+  curCourse=n;fillSel();for(const g of cpegs.querySelectorAll('.cp'))g.classList.toggle('gone',hideGot&&got.has(g.dataset.n)&&g.dataset.n!==n);
   drawLab();ensureVisible(n);
   const f=CF[n];document.getElementById('cTitle').textContent=n;
   const cnt=v=>f.filter(x=>TY[x.code].v===v).length;const e=f.filter(x=>x.eve).length;
@@ -297,18 +366,58 @@ cpegs.addEventListener('click',e=>{const g=e.target.closest('.cp');if(g){locatio
 cpegs.addEventListener('keydown',e=>{const g=e.target.closest('.cp');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();location.hash='course-'+slug(g.dataset.n)}});
 csel.addEventListener('change',()=>{location.hash='course-'+csel.value});
 document.getElementById('clist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pending=+b.dataset.i;location.hash='dates'}});
+/* ---- My courses ---- */
+const REG={'Scotland':['Ayr','Hamilton Park','Kelso','Musselburgh','Perth'],'North of England':['Aintree','Beverley','Carlisle','Cartmel','Catterick Bridge','Chester','Doncaster','Haydock Park','Hexham','Newcastle','Pontefract','Redcar','Ripon','Sedgefield','Thirsk','Wetherby','York'],'Midlands':['Hereford','Leicester','Ludlow','Market Rasen','Nottingham','Southwell','Stratford-on-Avon','Uttoxeter','Warwick','Wolverhampton','Worcester'],'East of England':['Chelmsford City','Fakenham','Great Yarmouth','Huntingdon','Newmarket'],'Wales':['Bangor-on-Dee','Chepstow','Ffos Las'],'South East':['Ascot','Brighton','Epsom Downs','Fontwell Park','Goodwood','Kempton Park','Lingfield Park','Newbury','Plumpton','Sandown Park','Windsor'],'South West':['Bath','Cheltenham','Exeter','Newton Abbot','Salisbury','Taunton','Wincanton']};
+let vf='all';const vlist=document.getElementById('vlist'),vpegs=document.getElementById('vpegs');
+const total=names.length;
+vpegs.innerHTML=names.map(n=>{const[x,y]=P[n];return`<g class="vp" data-n="${esc(n)}" tabindex="0" role="checkbox" aria-checked="false" aria-label="${esc(n)}"><title>${esc(n)}</title><circle class="hit" cx="${x}" cy="${y}" r="13"/><circle class="d" cx="${x}" cy="${y}" r="7"/></g>`}).join('');
+const nextTxt=n=>{const f=CF[n].find(x=>x.i>=start);if(!f)return'No fixtures listed to end of 2027';const d=days[f.i];return`Next: ${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()} · ${TY[f.code].l}`};
+function renderMine(){
+  const c=got.size;document.getElementById('vCount').textContent=`${c} / ${total}`;
+  document.getElementById('vPct').textContent=c===total?'every course in Britain. Champion.':`courses visited · ${Math.round(c/total*100)}%`;
+  document.getElementById('vBar').style.width=(c/total*100)+'%';
+  for(const g of vpegs.querySelectorAll('.vp')){const on=got.has(g.dataset.n);g.classList.toggle('got',on);g.setAttribute('aria-checked',on)}
+  let h='';
+  for(const[r,list]of Object.entries(REG)){const show=list.filter(n=>vf==='all'||(vf==='got')===got.has(n));if(!show.length)continue;
+    h+=`<li class="rg"><span>${r}</span><span>${list.filter(n=>got.has(n)).length} of ${list.length}</span></li>`;
+    h+=show.map(n=>`<li class="c"><label><input type="checkbox" data-n="${esc(n)}"${got.has(n)?' checked':''}><span><span class="nm">${esc(n)}</span><span class="nx">${esc(nextTxt(n))}</span></span></label><a href="#course-${slug(n)}" aria-label="${esc(n)} fixtures">Fixtures ›</a></li>`).join('')}
+  vlist.innerHTML=h||`<li class="empty">${vf==='got'?'Nothing ticked yet. Tick a course when you’ve been.':'You’ve been to them all.'}</li>`;
+}
+function applyHide(){
+  for(const c of document.querySelectorAll('.hideGot'))c.checked=hideGot;
+  for(const s of document.querySelectorAll('.hideN'))s.textContent=got.size?`(${got.size} ticked)`:'(tick them in My courses)';
+  for(const g of cpegs.querySelectorAll('.cp'))g.classList.toggle('gone',hideGot&&got.has(g.dataset.n)&&g.dataset.n!==curCourse);
+  fillSel();chipCounts();
+  if(!vDate.hidden)show(cur,false);
+}
+for(const c of document.querySelectorAll('.hideGot'))c.addEventListener('change',()=>{hideGot=c.checked;try{localStorage.setItem(HKEY,hideGot?'1':'0')}catch(_){}applyHide()});
+const toggle=(n,on)=>{if(on)got.add(n);else got.delete(n);save();renderMine();applyHide()};
+vlist.addEventListener('change',e=>{const i=e.target.closest('input[data-n]');if(i)toggle(i.dataset.n,i.checked)});
+vpegs.addEventListener('click',e=>{const g=e.target.closest('.vp');if(g)toggle(g.dataset.n,!got.has(g.dataset.n))});
+vpegs.addEventListener('keydown',e=>{const g=e.target.closest('.vp');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(g.dataset.n,!got.has(g.dataset.n));vpegs.querySelector(`[data-n="${CSS.escape(g.dataset.n)}"]`).focus()}});
+for(const b of document.querySelectorAll('.filt [data-f]'))b.onclick=()=>{vf=b.dataset.f;for(const x of document.querySelectorAll('.filt [data-f]'))x.setAttribute('aria-pressed',x===b);renderMine()};
+const vMsg=document.getElementById('vMsg');
+document.getElementById('vCopy').onclick=async()=>{const txt=`Racecourses I've been to (${got.size}/${total}):\n`+names.filter(n=>got.has(n)).join('\n');
+  try{await navigator.clipboard.writeText(txt);vMsg.textContent='Copied to your clipboard.'}catch(_){vMsg.textContent='Couldn’t copy here. Try from the full page.'}setTimeout(()=>vMsg.textContent='',3000)};
+const vConfirm=document.getElementById('vConfirm');
+document.getElementById('vClear').onclick=()=>vConfirm.classList.add('on');
+document.getElementById('vNo').onclick=()=>vConfirm.classList.remove('on');
+document.getElementById('vYes').onclick=()=>{got.clear();save();vConfirm.classList.remove('on');renderMine()};
+renderMine();
+const vMine=document.getElementById('vMine'),tM=document.getElementById('tMine');
 const vDate=document.getElementById('vDate'),vCourse=document.getElementById('vCourse'),bar=document.getElementById('dateBar');
 const tD=document.getElementById('tDate'),tC=document.getElementById('tCourse');
 function route(){
-  const h=location.hash.slice(1);const isC=h==='courses'||h.startsWith('course-');
-  vDate.hidden=isC;bar.hidden=isC;msel.hidden=isC;vCourse.hidden=!isC;
-  tD.removeAttribute('aria-current');tC.removeAttribute('aria-current');(isC?tC:tD).setAttribute('aria-current','page');
+  const h=location.hash.slice(1);const isC=h==='courses'||h.startsWith('course-');const isM=h==='visited';
+  vDate.hidden=isC||isM;bar.hidden=isC||isM;msel.hidden=isC||isM;vCourse.hidden=!isC;vMine.hidden=!isM;
+  for(const x of[tD,tC,tM])x.removeAttribute('aria-current');(isM?tM:isC?tC:tD).setAttribute('aria-current','page');
+  if(isM){document.getElementById('sub').textContent='Tick off the courses you’ve been to. All 59 British racecourses.';renderMine();window.scrollTo(0,0);return}
   document.getElementById('sub').textContent=isC?'Pick a course on the map or from the list to see its fixtures to the end of 2027.':'Every British fixture from today to the end of 2027. Roll the dates.';
   if(isC){showCourse(bySlug[h.slice(7)]||curCourse||((FX[key(days[cur])]||[])[0]||{}).n||'Cheltenham')}
   else{if(pending!==null){show(pending,false);pending=null}
     requestAnimationFrame(()=>{const c=chips[cur];strip.scrollLeft=c.offsetLeft-strip.clientWidth/2+c.clientWidth/2});window.scrollTo(0,0)}
 }
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);applyHide();route();
 requestAnimationFrame(()=>{const c=chips[start];strip.scrollLeft=c.offsetLeft-strip.clientWidth/2+c.clientWidth/2});
 }
 </script>
