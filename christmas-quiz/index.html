@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2a1c">
+<title>Christmas Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{--pine:#0e2a1c;--red:#c8102e;--gold:#e0a526;--snow:#f4f1e8;--a:#c8102e;--b:#1f7a4d;--c:#d98c1f;--d:#1f5fa8}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--snow);min-height:100vh;min-height:100dvh;
+       background:radial-gradient(ellipse at top,#1d5236 0%,var(--pine) 60%,#081a11 100%)}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 28px;min-height:100dvh;display:flex;flex-direction:column}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+  .me{font-weight:800}
+  .stat{font-family:"Space Mono",ui-monospace,monospace;background:rgba(255,255,255,.1);border-radius:99px;padding:.35em .8em}
+  main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:center;padding:18px 0}
+  h1{font-family:"Archivo Black",Impact,sans-serif;font-size:30px;line-height:1.1}
+  .g{color:var(--gold)}
+  p{opacity:.9;line-height:1.4}
+  .round{font-family:"Space Mono",ui-monospace,monospace;color:var(--gold);text-transform:uppercase;letter-spacing:1.5px;font-size:12px}
+  .qtext{font-family:"Archivo Black",Impact,sans-serif;font-size:21px;line-height:1.2}
+  .opts{display:grid;gap:10px}
+  .opt{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:16px 14px;color:#fff;
+       font:800 17px Inter,system-ui,sans-serif;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer}
+  .opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+  .opt .l{font-family:"Archivo Black",Impact,sans-serif;background:rgba(0,0,0,.22);border-radius:8px;min-width:34px;text-align:center;padding:3px 6px}
+  .o0{background:var(--a)}.o1{background:var(--b)}.o2{background:var(--c)}.o3{background:var(--d)}
+  .track{height:10px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--red))}
+  .big{font-family:"Archivo Black",Impact,sans-serif;font-size:64px;line-height:1}
+  .card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .chip{background:rgba(255,255,255,.1);border-radius:99px;padding:.35em .8em;font-size:14px;font-weight:600}
+  .mini{display:flex;flex-direction:column;gap:6px;text-align:left}
+  .mini div{display:flex;justify-content:space-between;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 12px;font-weight:600}
+  .mini .you{outline:2px solid var(--gold)}
+  input{font:600 20px Inter,system-ui,sans-serif;padding:14px;border-radius:12px;border:0;text-align:center;width:100%}
+  .go{font:800 18px Inter,system-ui,sans-serif;border:0;border-radius:12px;padding:15px;background:var(--gold);color:#2a1c00;box-shadow:0 4px 0 #8a6210;cursor:pointer;width:100%}
+  .err{color:#ff9a9a;min-height:1.3em;font-size:14px}
+  .ok{color:#7fe0a5}.bad{color:#ff9a9a}
+  .link{background:none;border:0;color:var(--snow);opacity:.5;font:12px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top" id="top"></div>
+  <main id="stage"></main>
+  <div style="text-align:center"><button class="link" id="leave" hidden>Not you? Leave</button></div>
+</div>
+<script>
+const API = "/.netlify/functions/quiz";
+const L = ["A","B","C","D"];
+let pid = localStorage.getItem("xq_pid"), myName = localStorage.getItem("xq_name");
+let S = null, offset = 0, sig = "", picked = {}; // picked[qIndex] = choice (instant feedback)
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const post = (b) => fetch(API, {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify(b)})
+  .then(async r => ({ok:r.ok, ...(await r.json())}));
+
+async function poll(){
+  try{
+    const r = await fetch(`${API}?pid=${encodeURIComponent(pid||"")}`, {cache:"no-store"});
+    const d = await r.json(); offset = d.now - Date.now(); S = d;
+    if (pid && d.known === false){ forget(); }   // quiz was reset
+    render();
+  }catch(e){}
+}
+function forget(){ pid = null; localStorage.removeItem("xq_pid"); sig = ""; }
+$("leave").onclick = () => { forget(); localStorage.removeItem("xq_name"); myName=""; render(); };
+
+async function join(){
+  const name = $("nm").value.trim(); if (!name) return;
+  $("joinBtn").disabled = true;
+  const r = await post({action:"join", name});
+  if (!r.ok){ $("err").textContent = r.error || "Couldn't join"; $("joinBtn").disabled = false; return; }
+  pid = r.pid; myName = r.name;
+  localStorage.setItem("xq_pid", pid); localStorage.setItem("xq_name", myName);
+  sig = ""; poll();
+}
+async function choose(i){
+  if (picked[S.qIndex] !== undefined) return;
+  picked[S.qIndex] = i; sig = ""; render();
+  const r = await post({action:"answer", pid, choice:i});
+  if (!r.ok && r.error !== "Already answered"){ delete picked[S.qIndex]; alertMsg = r.error; }
+  sig = ""; poll();
+}
+let alertMsg = "";
+const remaining = () => S ? Math.max(0, S.endsAt - (Date.now() + offset)) : 0;
+
+function render(){
+  if (!S) return;
+  $("leave").hidden = !pid;
+  // ── join screen
+  if (!pid){
+    $("top").innerHTML = "";
+    if (sig === "join") return; sig = "join";
+    $("stage").innerHTML = `<div class="big">🎄</div><h1>${esc(S.title)}</h1>
+      <p>Pop your name in to play</p>
+      <input id="nm" maxlength="20" placeholder="Your name" value="${esc(myName||"")}" autocomplete="off">
+      <button class="go" id="joinBtn">Join ▶</button><div class="err" id="err"></div>
+      <p style="font-size:13px;opacity:.6">Dropped out? Rejoin with exactly the same name to keep your score.</p>`;
+    $("joinBtn").onclick = join; $("nm").onkeydown = e => { if (e.key === "Enter") join(); };
+    return;
+  }
+  const me = S.me || {name: myName, score: 0, rank: null};
+  $("top").innerHTML = `<span class="me">🎅 ${esc(me.name)}</span>
+    <span><span class="stat">${me.score} pts</span>${me.rank ? ` <span class="stat">#${me.rank}</span>` : ""}</span>`;
+
+  const mine = S.myChoice ?? picked[S.qIndex];
+  const s = [S.phase, S.qIndex, mine, me.score, S.phase==="lobby" ? (S.players||[]).length : "", alertMsg].join("|");
+  if (s === sig) return; sig = s;
+  let h = "";
+
+  if (S.phase === "lobby"){
+    h = `<div class="big">🎁</div><h1>You're in, <span class="g">${esc(me.name)}</span>!</h1>
+      <p>Watch the shared screen – the quiz starts soon.</p>
+      <div class="chips">${(S.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}</div>`;
+  } else if (S.phase === "question"){
+    const q = S.question;
+    h = `<div class="round">${esc(q.round)} · Q${S.qIndex+1}/${S.total}</div>
+      <div class="qtext">${esc(q.text)}</div><div class="track"><div class="fill" id="fill"></div></div>`;
+    if (mine !== undefined && mine !== null){
+      h += `<div class="card"><p>Locked in:</p><div class="opt o${mine}" style="margin-top:8px;cursor:default">
+        <span class="l">${L[mine]}</span>${esc(q.options[mine])}</div><p style="margin-top:10px">Waiting for the reveal… 🤞</p></div>`;
+    } else if (remaining() <= 0){
+      h += `<div class="big">⏰</div><p>Time's up!</p>`;
+    } else {
+      h += `<div class="opts">${q.options.map((o,i)=>`<button class="opt o${i}" onclick="choose(${i})"><span class="l">${L[i]}</span>${esc(o)}</button>`).join("")}</div>`;
+      if (alertMsg) h += `<div class="err">${esc(alertMsg)}</div>`;
+    }
+  } else if (S.phase === "reveal" || S.phase === "leaderboard"){
+    const q = S.question, last = me.last;
+    const ans = `<b>${L[S.answer]}: ${esc(q.options[S.answer])}</b>`;
+    if (last && last.correct) h = `<div class="big">🎉</div><h1 class="ok">Correct! +${last.pts}</h1><p>${ans}</p>`;
+    else if (last) h = `<div class="big">🙈</div><h1 class="bad">Not this time</h1><p>The answer was ${ans}</p>`;
+    else h = `<div class="big">❄️</div><h1>No answer</h1><p>The answer was ${ans}</p>`;
+    if (S.phase === "leaderboard"){
+      const top = S.leaderboard.slice(0,5);
+      h += `<div class="mini">${top.map(r=>`<div class="${r.name===me.name?"you":""}"><span>${r.rank}. ${esc(r.name)}</span><span>${r.score}</span></div>`).join("")}</div>`;
+    }
+  } else if (S.phase === "final"){
+    const r = me.rank;
+    const medal = r===1?"🏆":r===2?"🥈":r===3?"🥉":"🎄";
+    h = `<div class="big">${medal}</div><h1>${r===1?"You're the <span class='g'>Christmas Champion</span>!":`You finished <span class="g">#${r||"–"}</span>`}</h1>
+      <p>${me.score} points. Merry Christmas! 🎅</p>`;
+  }
+  alertMsg = "";
+  $("stage").innerHTML = h;
+  tick();
+}
+function tick(){
+  if (!S || S.phase !== "question") return;
+  const ms = remaining();
+  if ($("fill")) $("fill").style.width = (100*ms/S.duration) + "%";
+  if (ms <= 0 && document.querySelector(".opts")){ sig = ""; render(); }
+}
+setInterval(poll, 2000);
+setInterval(tick, 200);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+poll();
+</script>
+</body>
+</html>
