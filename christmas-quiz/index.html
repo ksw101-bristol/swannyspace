@@ -118,6 +118,10 @@ function render(){
     h = `<div class="big">🎁</div><h1>You're in, <span class="g">${esc(me.name)}</span>!</h1>
       <p>Watch the shared screen – the quiz starts soon.</p>
       <div class="chips">${(S.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}</div>`;
+  } else if (S.phase === "preview"){
+    const q = S.question;
+    h = `<div class="round">${esc(q.round)} · Q${S.qIndex+1}/${S.total}</div>
+      <div class="qtext">${esc(q.text)}</div><div class="big">🤔</div><p>Answers coming up… get ready to tap!</p>`;
   } else if (S.phase === "question"){
     const q = S.question;
     h = `<div class="round">${esc(q.round)} · Q${S.qIndex+1}/${S.total}</div>

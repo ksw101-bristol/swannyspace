@@ -121,6 +121,7 @@ const remaining = () => S ? Math.max(0, S.endsAt - (Date.now() + offset)) : 0;
 function primary(){
   if (!S || !S.host) return;
   if (S.phase === "lobby") cmd("next");
+  else if (S.phase === "preview") cmd("open");
   else if (S.phase === "question") cmd("reveal");
   else if (S.phase === "reveal") cmd("leaderboard");
   else if (S.phase === "leaderboard") cmd("next");
@@ -175,6 +176,11 @@ function render(){
       <div class="joinurl">${esc(joinUrl.replace(/^https?:\/\//,""))}</div></div></div>
       <div class="chips">${players.map(p=>`<span class="chip">${esc(p)}</span>`).join("") || `<span class="sub">Waiting for players…</span>`}</div>`;
     ctl = `<button class="go" onclick="cmd('next')">Start quiz ▶</button>`;
+  } else if (S.phase === "preview"){
+    const q = S.question;
+    html = `<div class="round">${esc(q.round)}</div><div class="qtext">${esc(q.text)}</div>
+      <p class="sub">🎄 Have a think… answers coming up</p>`;
+    ctl = `<button class="go" onclick="cmd('open')">Show answers ▶</button>`;
   } else if (S.phase === "question"){
     const q = S.question;
     html = `<div class="round">${esc(q.round)}</div><div class="qtext">${esc(q.text)}</div>${optGrid(q)}
