@@ -72,7 +72,9 @@ async function view(s, pid, isHost) {
     now: Date.now(),
     endsAt: st.endsAt,
     duration: QUESTION_SECONDS * 1000,
-    question: q && st.phase !== "lobby" ? { round: q.round, text: q.text, options: q.options } : null,
+    question: q && st.phase !== "lobby"
+      ? { round: q.round, text: q.text, options: st.phase === "preview" ? null : q.options }
+      : null,
     answer: showAnswer && q ? q.answer : null,
     dist: showAnswer ? st.dist : null,
     leaderboard: rows.map(({ pid: _p, ...r }) => r),
@@ -138,17 +140,24 @@ async function host(s, cmd) {
   }
   const st = await getState(s);
   if (cmd === "next") {
-    if (st.phase === "question") return json({ error: "Reveal the answer first" }, 409);
+    if (st.phase === "question" || st.phase === "preview") return json({ error: "Finish this question first" }, 409);
     if (st.q + 1 >= QUESTIONS.length) {
       st.phase = "final";
     } else {
+      // Step 1: show the question on its own (no options, no timer)
       st.q += 1;
-      st.phase = "question";
-      st.startedAt = now;
-      st.endsAt = now + QUESTION_SECONDS * 1000;
+      st.phase = "preview";
+      st.startedAt = 0;
+      st.endsAt = 0;
       st.last = {};
       st.dist = null;
     }
+  } else if (cmd === "open") {
+    // Step 2: show the options and start the timer
+    if (st.phase !== "preview") return json({ ok: true, note: "not in preview" });
+    st.phase = "question";
+    st.startedAt = now;
+    st.endsAt = now + QUESTION_SECONDS * 1000;
   } else if (cmd === "reveal") {
     if (st.phase !== "question") return json({ ok: true, note: "already revealed" });
     await score(s, st);
