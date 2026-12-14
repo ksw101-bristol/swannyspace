@@ -48,6 +48,12 @@
   @keyframes pop{from{transform:scale(.4);opacity:0}}
   .joinbox{display:flex;gap:3vw;align-items:center;justify-content:center;flex-wrap:wrap}
   .joinurl{font-family:"Space Mono",ui-monospace,monospace;font-size:clamp(18px,2.4vw,40px);color:var(--gold);word-break:break-all}
+  .rules{background:rgba(255,255,255,.08);border:1px solid rgba(224,165,38,.45);border-radius:16px;padding:1.6vh 1.6vw;
+         max-width:460px;font-size:clamp(13px,1.15vw,19px);line-height:1.45}
+  .rules h3{font-family:"Archivo Black",Impact,sans-serif;color:var(--gold);font-size:1.15em;margin-bottom:.5vh;font-weight:400}
+  .rules ul{list-style:none}
+  .rules li{padding:.25vh 0}
+  .rules b{color:var(--gold)}
   #qr{background:#fff;padding:10px;border-radius:12px}
   #qr img,#qr canvas{display:block;width:min(20vh,200px)!important;height:auto!important}
   .board{max-width:1100px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:.7vh;overflow:auto;max-height:66vh;padding-right:.5rem}
@@ -173,7 +179,12 @@ function render(){
   if (S.phase === "lobby"){
     html = `<h1>Join the <span class="g">Christmas Quiz</span></h1>
       <div class="joinbox"><div id="qr"></div><div><p class="sub" style="text-align:left">On your phone, go to</p>
-      <div class="joinurl">${esc(joinUrl.replace(/^https?:\/\//,""))}</div></div></div>
+      <div class="joinurl">${esc(joinUrl.replace(/^https?:\/\//,""))}</div></div>
+      <div class="rules"><h3>How it works</h3><ul>
+        <li>❓ Read the question, then the answers appear and you have <b>${Math.round(S.duration/1000)} seconds</b> to tap one on your phone</li>
+        <li>✅ <b>10 points</b> for a correct answer</li>
+        <li>⚡ Up to <b>+5 bonus</b> for answering quickly</li>
+        <li>🏆 Leaderboard after every question, and the champion is crowned at the end</li></ul></div></div>
       <div class="chips">${players.map(p=>`<span class="chip">${esc(p)}</span>`).join("") || `<span class="sub">Waiting for players…</span>`}</div>`;
     ctl = `<button class="go" onclick="cmd('next')">Start quiz ▶</button>`;
   } else if (S.phase === "preview"){

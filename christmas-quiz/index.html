@@ -117,6 +117,7 @@ function render(){
   if (S.phase === "lobby"){
     h = `<div class="big">🎁</div><h1>You're in, <span class="g">${esc(me.name)}</span>!</h1>
       <p>Watch the shared screen – the quiz starts soon.</p>
+      <div class="card" style="font-size:15px">⚡ <b>10 pts</b> for a right answer, up to <b>+5</b> for speed. Be quick!</div>
       <div class="chips">${(S.players||[]).map(p=>`<span class="chip">${esc(p)}</span>`).join("")}</div>`;
   } else if (S.phase === "preview"){
     const q = S.question;
