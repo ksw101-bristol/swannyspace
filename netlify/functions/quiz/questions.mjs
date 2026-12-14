@@ -93,20 +93,20 @@ export const QUESTIONS = [
   },
   {
     round: "Round 3 · Christmas Around the World",
-    text: "In Iceland, how many Yule Lads visit children in the run-up to Christmas?",
-    options: ["7", "9", "13", "24"],
-    answer: 2,
+    text: "Malva pudding, a South African Christmas favourite, is best described as what?",
+    options: [
+      "A savoury meat pie",
+      "A sweet, sticky baked sponge pudding",
+      "A chilled fruit jelly",
+      "A spiced rice pudding",
+    ],
+    answer: 1,
   },
   {
     round: "Round 3 · Christmas Around the World",
-    text: "The Catalan tradition of 'Caga Tió' involves what?",
-    options: [
-      "A log that is beaten until it 'poops' out presents",
-      "A giant straw goat that is set alight",
-      "Throwing cakes from a church tower",
-      "A midnight swim in the sea",
-    ],
-    answer: 0,
+    text: "How do you say 'Merry Christmas' in Afrikaans?",
+    options: ["Vrolijk Kerstfeest", "Frohe Weihnachten", "Geseënde Kersfees", "God Jul"],
+    answer: 2,
   },
   {
     round: "Round 3 · Christmas Around the World",
